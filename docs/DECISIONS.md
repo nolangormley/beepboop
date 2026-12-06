@@ -130,7 +130,7 @@ synths. Open it against `fix/desktop-build` like the other PRs.
 
 **Status:** Decided: **QMK** on the Pico (RP2040)
 
-QMK supports the RP2040, a COL2ROW diode matrix and rotary encoders out of the box, so the 5x6
+QMK supports the RP2040, ROW2COL and COL2ROW diode matrices and rotary encoders out of the box, so the 5x6
 matrix and the four encoders become a keyboard definition plus a keymap. The keymap sends the same
 keys as OTTO's desktop emulator ([emulator-keybinds.png](emulator-keybinds.png)). See
 [firmware/pico/](../firmware/pico).

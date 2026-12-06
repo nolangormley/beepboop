@@ -40,14 +40,14 @@ def panel(ax, mode):
 
 fig = plt.figure(figsize=(11, 8.5))
 fig.text(0.04, 0.955, "Key matrix, SOLDER SIDE (bottom of the switch plate, mirrored)", fontsize=16, fontweight="bold")
-fig.text(0.04, 0.925, "1N4148 diodes, COL2ROW: black band toward the row wire. Switch's other pin to the column wire.", fontsize=10.5)
+fig.text(0.04, 0.925, "1N4148 diodes, ROW2COL: black band toward the COLUMN wire. Switch's other pin to the row wire.", fontsize=10.5)
 ax1 = fig.add_axes([0.03, 0.49, 0.94, 0.36]); panel(ax1, "row")
-fig.text(0.04, 0.885, "ROWS (one wire through the diodes)", fontsize=13, fontweight="bold")
+fig.text(0.04, 0.885, "ROWS (one wire through the free switch pins)", fontsize=13, fontweight="bold")
 for r in range(5):
     fig.patches.append(Rectangle((0.04 + r * 0.16, 0.858), 0.014, 0.018, transform=fig.transFigure, fc=RC[r], ec="#000"))
     fig.text(0.057 + r * 0.16, 0.860, "R%d GP%d (pin %d)" % (r, ROW_GP[r], GP_PIN[ROW_GP[r]]), fontsize=10.5)
 ax2 = fig.add_axes([0.03, 0.04, 0.94, 0.36]); panel(ax2, "col")
-fig.text(0.04, 0.445, "COLUMNS (one wire through the switch pins)", fontsize=13, fontweight="bold")
+fig.text(0.04, 0.445, "COLUMNS (one wire through the diode band ends)", fontsize=13, fontweight="bold")
 for c in range(6):
     fig.patches.append(Rectangle((0.04 + c * 0.155, 0.418), 0.014, 0.018, transform=fig.transFigure, fc=CC[c], ec="#000"))
     fig.text(0.057 + c * 0.155, 0.420, "C%d GP%d (pin %d)" % (c, COL_GP[c], GP_PIN[COL_GP[c]]), fontsize=10.5)

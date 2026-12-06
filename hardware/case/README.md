@@ -60,7 +60,7 @@ Overall size: **10.5 x 5.25 x 1.5 in** (266.7 x 133.4 x 38.1 mm).
 - The encoder push switches (SW pin) work as well, so each knob can also be pressed.
 
 ## Key matrix wiring
-See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams of the solder side and the top, diode direction (1N4148, COL2ROW), the Pico GPIO plan, and `matrix.csv` / `matrix.json` for the firmware.
+See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams of the solder side and the top, diode direction (1N4148, ROW2COL), the Pico GPIO plan, and `matrix.csv` / `matrix.json` for the firmware.
 
 ## Removable switch plate
 - 3 mm thick, with 1.5 mm skin at each 14 mm cut-out and an underside relief, so MX switches click in properly.

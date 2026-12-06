@@ -1,6 +1,6 @@
 # OTTO key matrix: hand-wiring guide
 
-30 MX switches, **5 rows x 6 columns**, one **1N4148** diode per switch, **COL2ROW**.
+30 MX switches, **5 rows x 6 columns**, one **1N4148** diode per switch, **ROW2COL** (diodes on the column side; changed Dec 6 because the column bands are easier to wire through the diodes).
 
 ![solder side](matrix_solder_side.png)
 ![top view](matrix_top_view.png)
@@ -32,23 +32,23 @@ Row-coloured versions, easier to follow at the bench. Each row is one colour, dr
 
 The columns are six left-to-right bands of 5 neighbouring keys, so every column wire is short. Each band has exactly two front-row keys, which become R0 and R1. The front row therefore has two row wires running side by side, and R3 steps between the middle and back rows. Follow the R/C label printed on each key in the diagram.
 
-## Diodes (COL2ROW)
-Current flows **column -> switch -> diode -> row**.
-- Solder the diode's **plain end (anode)** to a switch pin.
-- Its **black-band end (cathode)** goes to the **row** wire.
-- The switch's other pin goes to the **column** wire.
+## Diodes (ROW2COL)
+Current flows **row -> switch -> diode -> column**.
+- One switch pin goes straight to the **row** wire.
+- The other switch pin goes to the diode's **plain end (anode)**.
+- The diode's **black-band end (cathode)** goes to the **column** wire.
 
-In the firmware, the rows are outputs driven low one at a time, and the columns are inputs with pull-ups. That's QMK's `COL2ROW`.
+In the firmware, the columns are outputs driven low one at a time, and the rows are inputs with pull-ups. That's QMK's `DIODE_DIRECTION ROW2COL`. The GPIO pins and the row/column assignment are unchanged.
 
 ## Steps
 1. **Click all 30 switches into the plate** from the top, all facing the same way. Put the two pins towards the back edge, so the pin pattern looks the same on every key from behind.
-2. **Diodes:** on every switch, solder one diode by its anode leg to the **same** pin, say the pin nearer the middle of the switch. Point the band end down towards the front edge, into the gap below the key where the row wire runs.
-3. **Rows (5 wires):** use 24-26 AWG solid-core insulated wire. For each row, strip a short window at each of its 6 keys (strip-and-slide, or nick with a wire stripper) and solder it to that key's diode band end. Trim the diode legs after. R0 and R1 both run under the front row: keep them as two separate wires and check every key's label.
-4. **Columns (6 wires):** a second insulated wire joins the **free switch pin** of the 5 keys in each colour band. Columns and rows must never touch except through a diode.
+2. **Diodes:** on every switch, solder one diode by its anode leg to the **same** pin. Point the band end towards that key's column wire.
+3. **Columns (6 wires):** join the diode band ends of the 5 keys in each column band. Bare wire or the diode legs themselves are fine within a band, as long as they never touch another key's pins.
+4. **Rows (5 wires):** use insulated wire (24-26 AWG). For each row, strip a short window at each of its 6 keys and solder it to that key's **free switch pin**. R0 and R1 both run along the front row: keep them as two separate wires and check every key's label. The row wires cross the column wires, so they must be insulated wherever they cross.
 5. **Leads to the Pico:** bring all 11 wires (R0-R4, C0-C5) to one spot near the middle of the plate, under D#–F#. The Pico sits on the floor right below that, with its USB end facing right towards the Pi.
    - Leave about 15 cm of slack so the plate can lift out of the top for service.
    - Better still, put a 12-pin connector inline (2x6 dupont or JST-XH: 11 signals + 1 spare) so the plate unplugs completely.
-6. **Test before closing up:** set a multimeter to diode mode. Put red on a column and black on a row, and press the key at that crossing: it should read about 0.6 V. With no key pressed, or with the leads reversed, it should read open.
+6. **Test before closing up:** set a multimeter to diode mode. Put red on a row and black on a column, and press the key at that crossing: it should read about 0.6 V. With no key pressed, or with the leads reversed, it should read open.
 
 ## Pico pin plan
 | Signal | GPIO | Pico pin |

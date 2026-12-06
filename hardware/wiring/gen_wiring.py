@@ -58,7 +58,7 @@ with open(os.path.join(OUT, "matrix.csv"), "w", newline="") as f:
                     round(k["x"], 2), round(k["y"], 2)])
 grid = [[None] * 6 for _ in range(5)]
 for k in keys: grid[k["row"]][k["col"]] = k["name"]
-json.dump(dict(rows_gpio=ROW_GP, cols_gpio=COL_GP, diode="COL2ROW", matrix=grid,
+json.dump(dict(rows_gpio=ROW_GP, cols_gpio=COL_GP, diode="ROW2COL", matrix=grid,
                encoders=[dict(a=a, b=b, sw=s) for a, b, s in ENC_GP]),
           open(os.path.join(OUT, "matrix.json"), "w"), indent=2)
 

@@ -43,8 +43,8 @@ def draw(mirror, fname, title):
         ax.add_patch(Rectangle((lx + r * 50, ly), 8, 6, fc=RC[r], ec="#222"))
         ax.text(lx + r * 50 + 10, ly + 3, "R%d %s  GP%d (pin %d)" % (r, RN[r], ROW_GP[r], GP_PIN[ROW_GP[r]]), va="center", fontsize=12)
     ax.text(x0, ly + 16, title, fontsize=17, fontweight="bold")
-    note = ("Row wire runs through the diodes (1N4148, black band toward the row wire, COL2ROW). "
-            "Take each row to the Pico from wherever is closest. Columns are the dashed bands: switch pin to column wire.")
+    note = ("ROW2COL: column wire joins the diode band ends (1N4148, black band toward the column); row wire joins the free switch pins. "
+            "Columns are the dashed bands. Take each wire to the Pico from wherever is closest.")
     ax.text(x0, y0 - 12, note, fontsize=11, va="top", color="#333")
     ax.set_xlim(x0 - 4, x1 + 4); ax.set_ylim(y0 - 20, y1 + 30)
     fig.savefig(os.path.join(OUT, fname), bbox_inches="tight", facecolor="white")
