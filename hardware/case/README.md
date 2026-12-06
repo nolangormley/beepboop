@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.9 (Dec 6):** a future-ready audio input: a 3.5 mm IN jack hole on the back wall with a printed blanking plug, and an ADC bay on the floor. See **Audio input**.
+
 **v3.8 (Dec 6):** the floor is fitted to the salvaged headlamp 18650 cradle (78.1 x 40 x 20, 4 screw holes).
 
 **v3.7 (Dec 6):** battery power is now 2S: two Samsung 35E cells in series, a 2S protection board, a 2S USB-C charger and a 5 V / 5 A buck, each in its own floor cradle. See **Battery power**.
@@ -21,6 +23,8 @@ v3 adds a **removable switch plate**, a **speaker + amp**, and **battery power**
 | Top shell | `stl/shell.stl` | 10.5 x 5.25 x 1.4 in | Already flipped panel-down, no supports (panel-jack version) |
 | Switch plate | `stl/switch_plate.stl` | 9.9 x 2.5 x 0.12 in | Already flipped top-down, no supports |
 | Floor plate | `stl/floor.stl` | 10.5 x 5.25 x 0.1 in | Flat, standoffs up |
+| Input blanking plug | `stl/input_blanking_plug.stl` | 10 mm dia | Flange-down, no supports. Plugs the unused IN hole |
+| Battery cradle coupon | `stl/batt_coupon.stl` | 86 x 48 x 0.8 mm | Flat. Checks the cradle's hole pattern before the floor print |
 | Button caps (optional) | `stl/button_plungers_optional.stl` | | Only if `pitft_buttons = true` |
 
 Overall size: **10.5 x 5.25 x 1.5 in** (266.7 x 133.4 x 38.1 mm).
@@ -69,7 +73,7 @@ See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams o
 - Amp input: fed through the headphone jack's switch contacts (see Audio below), so plugging in headphones mutes the speaker.
 
 ## Audio (RCAs and on-board 3.5 mm jack desoldered)
-Back wall, left to right: RJ45 extension, USB-A extension, **1/4" TRS line out**, **3.5 mm headphones**.
+Back wall, left to right (seen from the front): **3.5 mm line in** (future, see below), RJ45 extension, USB-A extension, **1/4" TRS line out**, **3.5 mm headphones**.
 
 | Jack | Lug | Wire to |
 |---|---|---|
@@ -85,6 +89,17 @@ With nothing plugged in, the NC contacts pass the headphone signal to the amp an
 - A "balanced" 1/4" here is just unbalanced stereo on TRS, which is what most mixers and amps expect from a synth. Use a TRS-to-dual-TS cable for gear with separate L/R inputs.
 - Check the JustBoom pinout before soldering: confirm with a meter which pads of the removed 3.5 mm jack are L, R and GND.
 - Jack parts assumed: open-frame 1/4" stereo jack on a 3/8" hole (Switchcraft 12B / Neutrik NMJ style), and a panel-mount 3.5 mm stereo jack with NC switch contacts on tip and ring on a 6 mm hole. Both are GUESS sizes.
+
+## Audio input (future-ready, unpopulated)
+The case is ready for a line input, though nothing is installed yet.
+- **Jack hole:** 3.5 mm stereo on a 6.2 mm hole, at the far left of the back wall (the far right when you look at the back), engraved **IN**. It sits behind the speaker and lower than the outputs (`in_jack_z` 12 mm), so a 13 mm jack body clears the speaker magnet. Asserts check it against the speaker, amp, back boss and RJ45 port.
+- **Blanking plug:** `stl/input_blanking_plug.stl` push-fits the unused hole. It has a 10 mm flange with a split shank that snaps through the wall. Print it flange-down.
+- **ADC bay:** a 32 x 22 mm corner-post cradle on the floor, between the buck and the Pico (`adc_pcb`, GUESS). It fits a small USB audio interface board or a PCM1808-type I2S ADC breakout.
+
+How to populate it later:
+1. **USB audio interface (recommended).** Strip a small stereo line-in USB interface down to its board and put it in the bay. Wire the IN jack to its line input. Run a short right-angle USB cable along the back wall (the same route as the screen wires) to a Pi USB port. It shows up as a second ALSA card, so no device-tree changes are needed. Avoid mono "mic in" dongles.
+2. **PCM1808 I2S ADC (experimental).** It can share the I2S bus with the DAC (BCLK GPIO18, LRCLK GPIO19, ADC data into GPIO20). But it needs its own master clock and a combined DAC+ADC overlay, and clocking it alongside the JustBoom is fiddly. Only worth it if USB latency is a problem.
+- Either way, the software has to be set up to use the input (for sampling or looping). That's separate from the case.
 
 ## Battery power (2S, v3.7)
 Pack: **2x Samsung INR18650-35E in series** (2S, 7.2 V nominal, 8.4 V full, 3500 mAh, about 25 Wh). Check both cells read within 0.05 V of each other before wiring them in series. Charge them to the same level first if they don't.
@@ -181,10 +196,11 @@ Battery cradle to switch bottoms: 4.3 mm of clearance.
 
 ## Editing
 - `params.scad`: every dimension. Inches for the case, mm for fasteners and datasheet values.
-- `case.scad`: layout, asserts and geometry. `part = assembly | exploded | shell | shell_print | plate | plate_print | floor | plungers | internals | power`.
+- `case.scad`: layout, asserts and geometry. `part = assembly | exploded | shell | shell_print | plate | plate_print | floor | plungers | internals | power | jack_plug`.
 - `components.scad`: placeholder models for renders only.
 - `testfit.scad`: the test strip, built from the same params.
 - `segfont.scad`: the segment-style lettering used for the panel names.
+- `batt_coupon.scad`: thin test coupon for the battery cradle's hole pattern.
 
 The asserts cover:
 - key count = 5x6
@@ -196,6 +212,7 @@ The asserts cover:
 - battery, charger, power switch and Pico clearances
 - bed size
 - lettering vs the screen window, vents and back wall
+- audio input jack vs the speaker, amp, back boss and RJ45; ADC bay vs the other floor modules
 
 Tested with OpenSCAD 2021.01.
 ```

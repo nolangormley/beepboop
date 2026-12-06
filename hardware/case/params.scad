@@ -139,6 +139,16 @@ hat_parts_h  = audio_out == "rca" ? hat_rca_h : hat_low_h;
 trs_jack     = [0.375 * IN, 20.0, 32.0];   // 1/4" TRS, open-frame (Switchcraft 12B / Neutrik NMJ type) // GUESS
 hp_jack      = [6.2, 13.0, 18.0];          // 3.5 mm stereo, switched (NC on T and R), M6 nut     // GUESS
 jack_z       = 0.55 * IN;     // centre height from the bottom
+// audio input (future-ready, unpopulated): 3.5 mm stereo line-in on the back wall behind the speaker,
+// lower than the outputs so its body clears the speaker underneath the panel
+in_jack      = [6.2, 13.0, 18.0];          // same part as the headphone jack // GUESS
+in_jack_x    = 24.0;                       // behind the speaker, right of the back-left boss
+in_jack_z    = 12.0;
+in_label_h   = 4.0;                        // "IN" engraved above the hole, 0.5 mm deep
+// ADC bay on the floor: snug cradle for a PCM1808-type I2S ADC breakout or a small USB audio dongle board
+adc_pcb      = [32.0, 22.0, 1.6];          // GUESS (common PCM1808 breakouts are ~30 x 20)
+adc_parts_h  = 6.0;                        // GUESS
+plug_flange  = [10.0, 1.2];                // printed blanking plug for the unused input hole
 // Jacks assumed on HAT y=0 edge (same edge as Pi HDMI)      // GUESS
 hat_rca_x    = [31.0, 46.0];  hat_rca_z = 6.5;  hat_rca_d = 11.0;  // GUESS
 hat_jack_x   = 14.0;          hat_jack_z = 3.0; hat_jack_d = 7.0;  // GUESS
