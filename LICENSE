@@ -1,0 +1,7 @@
+BEEPBOOP hardware, firmware and documentation (everything in this repository
+except the otto/ submodule and hardware/reference/) are licensed under the
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+License, to match OTTO: https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+otto/ is a fork of OTTO by Bitfield Audio, CC BY-NC-SA 4.0; see otto/LICENSE.
+hardware/reference/pitft-2.2/ is by Adafruit Industries, CC BY-SA.
