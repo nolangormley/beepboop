@@ -69,11 +69,8 @@ btn_pocket= btn_flange_t + btn_clear;      // flange recess in panel underside
 
 // back wall, left to right: RJ45 ext, USB-A ext, 1/4" TRS, case boss, 3.5 mm (x centres)
 bw_x0   = spk_c[0] + spk_cr_half[0] + 5;      // clear of speaker + amp
-rj45_x  = bw_x0 + 10;
-usbx_x  = rj45_x + 30;
-trs_x   = usbx_x + 29.5;
-bboss_x = trs_x + trs_jack[1] / 2 + 1 + case_boss_d / 2;
-hp_x    = bboss_x + case_boss_d / 2 + 1 + hp_jack[1] / 2;
+bboss_x = back_boss_x;
+function boss_d(b) = b[0] == bboss_x && b[1] > D / 2 ? back_boss_d : case_boss_d;
 
 // encoders, in a row right of the screen, on the window centre line
 enc_x0 = scr_x1 + enc_gap + enc_keepout;
@@ -170,13 +167,18 @@ back_ports = [
     if (audio_out == "rca") [pi_g([hat_rca_x[0], 0])[0], hat_z1 + hat_rca_z, hat_rca_d, hat_rca_d, 1],
     if (audio_out == "rca") [pi_g([hat_rca_x[1], 0])[0], hat_z1 + hat_rca_z, hat_rca_d, hat_rca_d, 1]
 ];
-// panel audio jacks on the back wall, between the USB extension and the Pi's Ethernet plug
-panel_jacks = audio_out == "panel" ? [[trs_x, trs_jack], [hp_x, hp_jack]] : [];
-// panel-mount extension sockets on the back wall, left half (GUESS sizes:
-// measure the extension cables you buy). [x, z, cut w, cut h, screw pitch]
+// panel audio jacks on the back wall: [x, [hole, body dia, body depth], z, label]
+// inputs are always there (future-ready); outputs only when the DAC's own jacks are removed
+panel_jacks = concat(
+    [[in35_x, hp_jack, low_jack_z, "IN"], [in14_x, trs_jack, jack_z, "IN"]],
+    audio_out == "panel" ? [[out35_x, hp_jack, low_jack_z, "HP"], [out14_x, trs_jack, jack_z, "OUT"]] : []);
+hdr_x0 = scr_x0 + pitft_hdr[0];  hdr_x1 = scr_x0 + pitft_hdr[1];
+hdr_z0 = scr_z1 - 1.6 - pitft_hdr[2];       // underside of the PiTFT's GPIO header
+// panel-mount extension sockets on the right wall, in front of the Pi (GUESS sizes:
+// measure the extension cables you buy). [y, z, cut w, cut h, screw pitch]
 pm_ports = [
-    [rj45_x, 0.62 * IN, 18.0, 15.0, 0],         // RJ45 keystone-style, snap-in  GUESS
-    [usbx_x, 0.62 * IN, 15.0, 8.0, 30.0]        // USB-A panel mount, 2x M3 @ 30 mm  GUESS
+    [rj45_y, 0.62 * IN, 18.0, 15.0, 0],         // RJ45 keystone-style, snap-in  GUESS
+    [usbx_y, 0.62 * IN, 15.0, 8.0, 30.0]        // USB-A panel mount, 2x M3 @ 30 mm  GUESS
 ];
 
 // ===================== ASSERTS =====================
@@ -227,23 +229,24 @@ assert(pi_model != "5" || pi5_cooler_h + 1 <= hat_standoff, "Pi 5 cooler hits th
 assert(pi_model != "5" || audio_out == "panel", "Pi 5 + tall standoffs only fit with the DAC's RCAs removed");
 assert(pi_model == "2b" || !pi_wall_ports, "pi_wall_ports only lines up with the 2B: use extensions");
 echo(str("Pi model ", pi_model, ": HAT standoff ", hat_standoff, " mm, stack clearance ", panel_under - (hat_z1 + hat_parts_h), " mm"));
-// audio input jack checks
-assert(in_jack_z - in_jack[1] / 2 >= floor_top + 1, "input jack body hits floor");
-assert(in_jack_z + in_jack[1] / 2 + 1 <= panel_under - spk_body[2] || D - wall - in_jack[2] > spk_c[1] + spk_body[1] / 2 + 1, "input jack body hits speaker");
-assert(D - wall - in_jack[2] > amp_y0 + amp_pcb[1] + 1, "input jack body hits amp");
-for (b = bosses) assert(norm([in_jack_x, D - bi] - b) > case_boss_d / 2 + in_jack[1] / 2 + 0.5, "input jack hits case boss");
-assert(in_jack_x + in_jack[1] / 2 + 1 < rj45_x - 9, "input jack hits the RJ45 port");
-assert(in_jack_z + in_jack[0] / 2 + 1 + in_label_h <= case_h - panel_t - 1, "IN label too high");
 // audio jack checks
 for (j = panel_jacks) {
-    assert(jack_z - j[1][1] / 2 >= floor_top + 1, "jack body hits floor");
-    // encoders sit in front of the jack bodies
-    for (e = enc_pos) assert(D - wall - j[1][2] > e[1] + enc_body / 2 + 1 || abs(e[0] - j[0]) > enc_body / 2 + j[1][1] / 2
-        || jack_z + j[1][1] / 2 + 1 <= enc_bottom_z, str("jack at x=", j[0], " hits an encoder"));
-    // Pi's Ethernet/USB plugs come out of its USB end towards -x
-    assert(j[0] + j[1][1] / 2 < pi_xL - pi_port_overhang - 30, str("jack at x=", j[0], " is in the Pi USB/Ethernet plug zone"));
-    for (p = pm_ports) assert(abs(p[0] - j[0]) > j[1][1] / 2 + max(p[2] / 2, p[4] / 2 + 3), "jack overlaps a panel-mount port");
-    for (b = bosses) assert(norm([j[0], D - bi] - b) > case_boss_d / 2 + j[1][1] / 2 || abs(b[0] - j[0]) > case_boss_d / 2 + j[1][1] / 2, "jack hits case boss");
+    jz = j[2];  r = j[1][1] / 2;  y_in = D - wall - j[1][2];
+    assert(jz - r >= floor_top + 1, str("jack at x=", j[0], " hits floor"));
+    for (e = enc_pos) assert(abs(e[0] - j[0]) > r + ky040_pcb[0] / 2 || jz + r + 1 <= enc_bottom_z, str("jack at x=", j[0], " hits an encoder"));
+    assert(j[0] + r < pi_xL - pi_port_overhang - 30, str("jack at x=", j[0], " is in the Pi USB/Ethernet plug zone"));
+    assert(j[0] - r > spk_c[0] + spk_body[0] / 2 + 1 || jz + r + 1 <= panel_under - spk_body[2] || y_in > spk_c[1] + spk_body[1] / 2 + 1, str("jack at x=", j[0], " hits speaker"));
+    assert(j[0] - r > amp_x0 + amp_pcb[0] + 1 || y_in > amp_y0 + amp_pcb[1] + 1, str("jack at x=", j[0], " hits amp"));
+    assert(j[0] + r < hdr_x0 - 1 || j[0] - r > hdr_x1 + 1 || jz + r + 1 <= hdr_z0, str("jack at x=", j[0], " hits the PiTFT header"));
+    assert(jz + j[1][0] / 2 + 1.5 + jack_label_h <= case_h - panel_t - 1, "jack label too high");
+    for (b = bosses) assert(norm([j[0], D - bi] - b) > boss_d(b) / 2 + r + 0.4, str("jack at x=", j[0], " hits case boss"));
+    for (k = panel_jacks) if (k[0] != j[0]) assert(abs(k[0] - j[0]) > r + k[1][1] / 2 + 0.5, "jacks overlap");
+}
+// right-wall extension sockets vs bosses, the SD slot and the switches
+for (p = pm_ports) {
+    for (b = bosses) if (b[0] > W / 2) assert(abs(b[1] - p[0]) > boss_d(b) / 2 + max(p[2] / 2, p[4] / 2 + 1.6) + 0.5, str("right-wall port at y=", p[0], " hits case boss"));
+    assert(p[0] + max(p[2] / 2, p[4] / 2 + 1.6) < pi_front - 2, "right-wall port runs into the Pi zone");
+    assert(p[1] + p[3] / 2 + 1 <= switch_bottom_z, "right-wall port body hits key switches");
 }
 // lettering checks
 assert(logo_unit_pos[1] + logo_unit_hw[0] <= D - wall - 2, "unit name runs into the back wall");
@@ -319,7 +322,7 @@ module shell() {
             }
             // case bosses
             for (b = bosses) translate([b[0], b[1], floor_t])
-                cylinder(d = case_boss_d, h = panel_under - floor_t + 0.01);
+                cylinder(d = boss_d(b), h = panel_under - floor_t + 0.01);
             // screen bosses
             for (h = scr_holes) translate([h[0], h[1], scr_z1])
                 cylinder(d = small_boss_d, h = scr_glass_h + 0.01);
@@ -403,16 +406,18 @@ module shell() {
             rotate([-90, 0, 0])
                 if (p[4] == 1) cylinder(d = p[2], h = wall + 2);
                 else translate([-p[2] / 2, -p[3] / 2, 0]) linear_extrude(wall + 2) offset(1) offset(-1) square([p[2], p[3]]);
-        for (p = pm_ports) translate([p[0], D - wall - 1, p[1]]) rotate([-90, 0, 0]) {
-            translate([-p[2] / 2, -p[3] / 2, 0]) cube([p[2], p[3], wall + 2]);
-            if (p[4] > 0) for (s = [-1, 1]) translate([s * p[4] / 2, 0, 0]) cylinder(d = m3_clear, h = wall + 2);
+        // --- right wall: RJ45 + USB-A extension sockets
+        for (p = pm_ports) translate([W - wall - 1, p[0], p[1]]) {
+            translate([0, -p[2] / 2, -p[3] / 2]) cube([wall + 2, p[2], p[3]]);
+            if (p[4] > 0) for (sy = [-1, 1]) translate([0, sy * p[4] / 2, 0]) rotate([0, 90, 0]) cylinder(d = m3_clear, h = wall + 2);
         }
-        // --- back wall: audio input (future) + "IN" label
-        translate([in_jack_x, D - wall - 1, in_jack_z]) rotate([-90, 0, 0]) cylinder(d = in_jack[0], h = wall + 2);
-        translate([in_jack_x, D - 0.5, in_jack_z + in_jack[0] / 2 + 1.5]) rotate([90, 0, 180])
-            linear_extrude(1) translate([-seg_width("IN", in_label_h * 0.62, 0.9) / 2, 0]) seg_text("IN", in_label_h, in_label_h * 0.62, 0.6, 0.2, 0.9);
-        // --- back wall: panel audio jacks
-        for (j = panel_jacks) translate([j[0], D - wall - 1, jack_z]) rotate([-90, 0, 0]) cylinder(d = j[1][0], h = wall + 2);
+        // --- back wall: 4 audio jacks + engraved labels
+        for (j = panel_jacks) {
+            translate([j[0], D - wall - 1, j[2]]) rotate([-90, 0, 0]) cylinder(d = j[1][0], h = wall + 2);
+            lw = jack_label_h * 0.62;
+            translate([j[0], D - 0.5, j[2] + j[1][0] / 2 + 1.5]) rotate([90, 0, 180])
+                linear_extrude(1) translate([-seg_width(j[3], lw, 0.9) / 2, 0]) seg_text(j[3], jack_label_h, lw, 0.6, 0.2, 0.9);
+        }
         // --- right wall: microSD slot + finger scoop
         sd_y = pi_back - 28.0;                    // GUESS SD centre, Pi-local y
         translate([W - wall - 1, sd_y - 8, floor_t - 0.01]) cube([wall + 2, 16, pi_z0 - floor_t + 1.5]);
@@ -448,15 +453,15 @@ module switch_plate() {
 }
 
 // push-in blanking plug for the 3.5 mm input hole: flange outside, split shank snaps through the wall
-module jack_plug() {
+module jack_plug(hole = hp_jack[0]) {
     $fn = 48;
-    cylinder(d = plug_flange[0], h = plug_flange[1]);
+    cylinder(d = hole + 4, h = plug_flange[1]);
     difference() {
         union() {
-            cylinder(d = in_jack[0] - 0.25, h = plug_flange[1] + wall + 0.1);
-            translate([0, 0, plug_flange[1] + wall + 0.1]) cylinder(d1 = in_jack[0] + 0.5, d2 = in_jack[0] - 0.8, h = 1.5);
+            cylinder(d = hole - 0.25, h = plug_flange[1] + wall + 0.1);
+            translate([0, 0, plug_flange[1] + wall + 0.1]) cylinder(d1 = hole + 0.5, d2 = hole - 0.8, h = 1.5);
         }
-        translate([-0.6, -5, plug_flange[1] + 0.6]) cube([1.2, 10, 10]);
+        translate([-0.6, -hole, plug_flange[1] + 0.6]) cube([1.2, 2 * hole, 10]);
     }
 }
 
@@ -539,9 +544,30 @@ module internals() {
     color("green") translate([buck_x0, buck_y0, floor_top + chg_standoff]) buck();
     color("steelblue") translate([bms_x0, bms_y0, floor_top + chg_standoff]) cube(bms_rot);
     color("purple", 0.5) translate([adc_x0, adc_y0, floor_top + chg_standoff]) cube(adc_pcb);
-    color("gold") translate([in_jack_x, D - wall, in_jack_z]) rotate([90, 0, 0]) cylinder(d = in_jack[1], h = in_jack[2]);
-    for (j = panel_jacks) color("gold") translate([j[0], D - wall, jack_z]) rotate([90, 0, 0]) cylinder(d = j[1][1], h = j[1][2]);
+    for (j = panel_jacks) color("gold") translate([j[0], D - wall, j[2]]) rotate([90, 0, 0]) cylinder(d = j[1][1], h = j[1][2]);
+    for (p = pm_ports) color("silver") translate([W - wall - 30, p[0] - p[2] / 2, p[1] - p[3] / 2]) cube([30, p[2], p[3]]);
     color("orange") translate([wall, pwr_sw[0] - pwr_switch_cut[0] / 2, pwr_sw[1] - pwr_switch_cut[1] / 2]) cube([pwr_switch_depth, pwr_switch_cut[0], pwr_switch_cut[1]]);
+}
+
+// one internals group at a time, for the web viewer export
+vp_i = 0;
+module internals_part(i) {
+    if (i == 0) translate([pi_xR, pi_back, pi_z0]) rotate([0, 0, 180]) pi2b();
+    if (i == 1) translate([pi_xR, pi_back, hat_z0]) rotate([0, 0, 180]) justboom_dac();
+    if (i == 2) translate([pico_x0, pico_y0, floor_top + pico_standoff]) pico();
+    if (i == 3) translate([scr_x0, scr_y0, scr_z1 - 1.6]) screen_module();
+    if (i == 4) for (e = enc_pos) translate([e[0], e[1], case_h - enc_skin]) ec11(knob_d);
+    if (i == 5) for (k = keys) translate([k[0], k[1], case_h - mx_skin]) mx_switch_cap();
+    if (i == 6) translate([spk_c[0], spk_c[1], panel_under]) speaker_box();
+    if (i == 7) translate([amp_x0, amp_y0, floor_top + amp_post_h]) cube(amp_pcb);
+    if (i == 8) translate([batt_x0, batt_y0, floor_top]) batt_2x18650();
+    if (i == 9) translate([chg_x0, chg_y0, floor_top + chg_standoff]) charger();
+    if (i == 10) translate([buck_x0, buck_y0, floor_top + chg_standoff]) buck();
+    if (i == 11) translate([bms_x0, bms_y0, floor_top + chg_standoff]) cube(bms_rot);
+    if (i == 12) translate([adc_x0, adc_y0, floor_top + chg_standoff]) cube(adc_pcb);
+    if (i == 13) for (j = panel_jacks) translate([j[0], D - wall, j[2]]) rotate([90, 0, 0]) cylinder(d = j[1][1], h = j[1][2]);
+    if (i == 14) for (p = pm_ports) translate([W - wall - 30, p[0] - p[2] / 2, p[1] - p[3] / 2]) cube([30, p[2], p[3]]);
+    if (i == 15) translate([wall, pwr_sw[0] - pwr_switch_cut[0] / 2, pwr_sw[1] - pwr_switch_cut[1] / 2]) cube([pwr_switch_depth, pwr_switch_cut[0], pwr_switch_cut[1]]);
 }
 
 module assembly(explode = 0) {
@@ -568,5 +594,7 @@ else if (part == "power") {   // floor + power parts only, for checking the bays
     color("purple") translate([adc_x0, adc_y0, floor_top + chg_standoff]) cube(adc_pcb);
     color("orange") translate([wall, pwr_sw[0] - pwr_switch_cut[0] / 2, pwr_sw[1] - pwr_switch_cut[1] / 2]) cube([pwr_switch_depth, pwr_switch_cut[0], pwr_switch_cut[1]]);
 }
-else if (part == "jack_plug") jack_plug();   // blanking plug for the unused input hole
+else if (part == "jack_plug") jack_plug(hp_jack[0]);      // blanking plug, 3.5 mm input
+else if (part == "jack_plug_14") jack_plug(trs_jack[0]);  // blanking plug, 1/4" input
+else if (part == "vp") internals_part(vp_i);
 else if (part == "plungers") plungers_print();

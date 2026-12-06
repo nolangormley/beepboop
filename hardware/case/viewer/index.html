@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEEPBOOP case viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop bench, calm and exact; the case is the hero.
+   IDEA: a printed part sitting on a dark build plate under a lamp.
+   PICTURE: the live 3D model fills the screen; controls float in a slim rail.
+   COLOUR and TYPE: graphite plate, off-white PLA, brass knobs, one orange accent like the engraved names. Space Grotesk + Inter.
+   LAYOUT: full-bleed canvas, rail on the left (bottom sheet on phones). */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e2,#16181b);--panel:light-dark(rgba(255,255,255,.86),rgba(30,33,37,.88));--ink:light-dark(#1d1f22,#ecebe7);--mute:light-dark(#5d6168,#9ba0a7);--acc:#ff7a1a;--line:light-dark(#d4d1ca,#33373d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.rail{position:fixed;top:16px;left:16px;bottom:16px;width:280px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px;overflow-y:auto;z-index:2}
+h1{font:700 26px/1.05 "Space Grotesk",sans-serif;margin:0 0 2px}
+h1 span{color:var(--acc)}
+.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+h2{font:600 13px/1.2 Inter,sans-serif;color:var(--mute);margin:16px 0 6px}
+.row{display:flex;align-items:center;gap:10px;min-height:34px;cursor:pointer;user-select:none}
+.row input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+button{font:600 13px Inter,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--acc);outline:none}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:600 15px Inter,sans-serif;color:var(--mute);z-index:1}
+#hint{position:fixed;right:16px;bottom:16px;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;z-index:2}
+#toggle{display:none}
+@media(max-width:700px){
+ .rail{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:46vh;padding:14px}
+ .rail.closed{max-height:58px;overflow:hidden}
+ #toggle{display:block;position:absolute;right:12px;top:10px;min-height:38px;padding:0 12px}
+ #hint{display:none}
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="load">Loading model…</div>
+<aside class="rail" id="rail">
+ <button id="toggle" aria-label="Show or hide controls">Controls</button>
+ <h1>BEEP<span>BOOP</span></h1>
+ <p class="sub">DMTR-1 case, v3.10 · 10.5 × 5.25 × 1.5 in</p>
+ <h2>View</h2>
+ <div class="btns">
+  <button data-view="iso">3D</button><button data-view="top">Top</button>
+  <button data-view="back">Back</button><button data-view="right">Right</button>
+ </div>
+ <h2>Explode</h2>
+ <input type="range" id="explode" min="0" max="60" value="0" aria-label="Explode distance">
+ <label class="row"><input type="checkbox" id="xray"> See-through shell</label>
+ <h2>Printed parts</h2>
+ <div id="printed"></div>
+ <h2>Electronics (stand-in blocks)</h2>
+ <div id="elec"></div>
+ <p class="note">Drag to orbit, scroll or pinch to zoom, right-drag to pan. Electronics are simple placeholder shapes at their real positions; printed parts are the actual STLs.</p>
+</aside>
+<div id="hint">Drag to orbit · scroll to zoom</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// [file, label, colour, explode factor, group, opacity]
+const PARTS = [
+ ['shell','Top shell','#f1eee6',1.2,'printed'],
+ ['plate','Switch plate','#e2ddd2',2.0,'printed'],
+ ['floor','Floor','#c9c5bd',-0.5,'printed'],
+ ['p5','Key switches + caps','#4a4d52',2.0,'elec'],
+ ['p4','Encoders + brass knobs','#c9a04a',1.2,'elec'],
+ ['p3','PiTFT 2.2" screen','#2b2e33',1.2,'elec'],
+ ['p6','Speaker','#111214',1.2,'elec'],
+ ['p0','Raspberry Pi','#2f8f4e',0.3,'elec'],
+ ['p1','JustBoom DAC','#1f3f8f',0.3,'elec'],
+ ['p2','Pico','#2aa198',0.3,'elec'],
+ ['p7','PAM8302 amp','#7d3fa8',0.3,'elec'],
+ ['p8','2x18650 cradle','#3b6fd8',0.3,'elec'],
+ ['p11','2S protection board','#4682b4',0.3,'elec'],
+ ['p9','USB-C charger','#9b1c1c',0.3,'elec'],
+ ['p10','5 V buck','#2e7d32',0.3,'elec'],
+ ['p12','ADC bay (empty)','#b07cd8',0.3,'elec',0.45],
+ ['p13','Audio jacks (4)','#d4a017',1.2,'elec'],
+ ['p14','RJ45 + USB extensions','#a9adb3',1.2,'elec'],
+ ['p15','Power switch','#ff7a1a',1.2,'elec']
+];
+const W = 266.7, D = 133.35, H = 38.1;
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.7); key.position.set(-200, 400, 300); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 0.3); rim.position.set(300, 150, -300); scene.add(rim);
+// OpenSCAD is Z-up; centre the case at the origin
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; root.position.set(-W / 2, 0, D / 2); scene.add(root);
+const grid = new THREE.GridHelper(600, 24, 0x888888, 0x888888); grid.material.opacity = 0.18; grid.material.transparent = true; grid.position.y = -30; scene.add(grid);
+const meshes = {};
+const loader = new THREE.STLLoader();
+let loaded = 0;
+const loadEl = document.getElementById('load');
+function addRow(p){
+ const host = document.getElementById(p[4]);
+ const lab = document.createElement('label'); lab.className = 'row';
+ const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.id = 'cb-' + p[0];
+ const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = p[2];
+ const t = document.createElement('span'); t.textContent = p[1];
+ lab.append(cb, sw, t); host.appendChild(lab);
+ cb.addEventListener('change', () => { if (meshes[p[0]]) meshes[p[0]].visible = cb.checked; });
+}
+PARTS.forEach(p => {
+ addRow(p);
+ loader.load('stl/' + p[0] + '.stl', geo => {
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({color:p[2], roughness:p[0]==='p4'?0.35:0.7, metalness:p[0]==='p4'?0.6:0.05, transparent:!!p[5], opacity:p[5]||1});
+  const m = new THREE.Mesh(geo, mat); m.userData = p;
+  meshes[p[0]] = m; root.add(m);
+  m.visible = document.getElementById('cb-' + p[0]).checked;
+  applyState();
+  loaded++; loadEl.textContent = 'Loading model… ' + loaded + ' of ' + PARTS.length;
+  if (loaded === PARTS.length) loadEl.remove();
+ }, undefined, () => { loaded++; });
+});
+const ex = document.getElementById('explode'), xr = document.getElementById('xray');
+function applyState(){
+ const e = +ex.value;
+ for (const k in meshes){
+  const m = meshes[k], p = m.userData;
+  m.position.z = e * p[3];
+  if (p[0] === 'shell'){ m.material.transparent = xr.checked; m.material.opacity = xr.checked ? 0.28 : 1; m.material.depthWrite = !xr.checked; }
+ }
+}
+ex.addEventListener('input', applyState); xr.addEventListener('change', applyState);
+const VIEWS = {iso:[-260,260,320], top:[0,480,1], back:[0,60,-460], right:[460,60,0]};
+function setView(v){ const c = VIEWS[v], o = innerWidth > 700 ? -55 : 0; camera.position.set(c[0] + o, c[1], c[2]); controls.target.set(o, 0, 0); controls.update(); }
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+ setView(b.dataset.view); }));
+document.getElementById('toggle').addEventListener('click', () => document.getElementById('rail').classList.toggle('closed'));
+function resize(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(stage);
+setView('iso'); resize();
+(function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+}
+</script>
+</body>
+</html>

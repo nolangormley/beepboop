@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.10 (Dec 6):** four audio jacks on the back: 3.5 mm in, 3.5 mm headphones, 1/4" in and 1/4" line out, each with an engraved label. To make room, the RJ45 and USB-A extension sockets moved to the right wall, in front of the Pi. That also fixes a near-collision between the RJ45 body and the PiTFT's GPIO header. Interactive 3D viewer: `viewer/index.html` (needs to be served over http, since it fetches the STLs).
+
 **v3.9 (Dec 6):** a future-ready audio input: a 3.5 mm IN jack hole on the back wall with a printed blanking plug, and an ADC bay on the floor. See **Audio input**.
 
 **v3.8 (Dec 6):** the floor is fitted to the salvaged headlamp 18650 cradle (78.1 x 40 x 20, 4 screw holes).
@@ -23,7 +25,7 @@ v3 adds a **removable switch plate**, a **speaker + amp**, and **battery power**
 | Top shell | `stl/shell.stl` | 10.5 x 5.25 x 1.4 in | Already flipped panel-down, no supports (panel-jack version) |
 | Switch plate | `stl/switch_plate.stl` | 9.9 x 2.5 x 0.12 in | Already flipped top-down, no supports |
 | Floor plate | `stl/floor.stl` | 10.5 x 5.25 x 0.1 in | Flat, standoffs up |
-| Input blanking plug | `stl/input_blanking_plug.stl` | 10 mm dia | Flange-down, no supports. Plugs the unused IN hole |
+| Input blanking plugs | `stl/input_blanking_plug.stl`, `stl/input_blanking_plug_quarter.stl` | 10 / 13.5 mm dia | Flange-down, no supports. Plug the unused IN holes |
 | Battery cradle coupon | `stl/batt_coupon.stl` | 86 x 48 x 0.8 mm | Flat. Checks the cradle's hole pattern before the floor print |
 | Button caps (optional) | `stl/button_plungers_optional.stl` | | Only if `pitft_buttons = true` |
 
@@ -73,7 +75,16 @@ See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams o
 - Amp input: fed through the headphone jack's switch contacts (see Audio below), so plugging in headphones mutes the speaker.
 
 ## Audio (RCAs and on-board 3.5 mm jack desoldered)
-Back wall, left to right (seen from the front): **3.5 mm line in** (future, see below), RJ45 extension, USB-A extension, **1/4" TRS line out**, **3.5 mm headphones**.
+Back wall, left to right as seen from the front (engraved labels in brackets):
+| x (mm) | Jack | Height | Why there |
+|---|---|---|---|
+| 24 | 3.5 mm line in [IN] | low (12 mm) | behind the speaker; low so it clears the magnet |
+| 72 | 3.5 mm headphones, switched [HP] | low (12 mm) | under the screen; low so it clears the PiTFT's GPIO header |
+| 108 | 1/4" TRS line in [IN] | 14 mm | just right of the header |
+| 121.5 | back case boss (7 mm, slimmer than the others) | | |
+| 135 | 1/4" TRS line out [OUT] | 14 mm | last spot before the Pi's USB/Ethernet plug zone |
+
+The **RJ45 and USB-A extension sockets** are on the **right wall**, in front of the Pi (y 20 and 47 mm). There wasn't room for all four jacks on the back with them there.
 
 | Jack | Lug | Wire to |
 |---|---|---|
@@ -91,13 +102,13 @@ With nothing plugged in, the NC contacts pass the headphone signal to the amp an
 - Jack parts assumed: open-frame 1/4" stereo jack on a 3/8" hole (Switchcraft 12B / Neutrik NMJ style), and a panel-mount 3.5 mm stereo jack with NC switch contacts on tip and ring on a 6 mm hole. Both are GUESS sizes.
 
 ## Audio input (future-ready, unpopulated)
-The case is ready for a line input, though nothing is installed yet.
-- **Jack hole:** 3.5 mm stereo on a 6.2 mm hole, at the far left of the back wall (the far right when you look at the back), engraved **IN**. It sits behind the speaker and lower than the outputs (`in_jack_z` 12 mm), so a 13 mm jack body clears the speaker magnet. Asserts check it against the speaker, amp, back boss and RJ45 port.
-- **Blanking plug:** `stl/input_blanking_plug.stl` push-fits the unused hole. It has a 10 mm flange with a split shank that snaps through the wall. Print it flange-down.
+The case is ready for line input, though nothing is installed yet.
+- **Jacks:** 3.5 mm IN and 1/4" IN on the back wall (table above). Wire the 3.5 mm jack through the 1/4" jack's switch contacts, so a 1/4" plug takes over when both are plugged in. Both then feed one stereo input.
+- **Blanking plugs:** `stl/input_blanking_plug.stl` (3.5 mm) and `stl/input_blanking_plug_quarter.stl` (1/4") push-fit the unused holes. Each has a flange and a split shank that snaps through the wall. Print them flange-down.
 - **ADC bay:** a 32 x 22 mm corner-post cradle on the floor, between the buck and the Pico (`adc_pcb`, GUESS). It fits a small USB audio interface board or a PCM1808-type I2S ADC breakout.
 
 How to populate it later:
-1. **USB audio interface (recommended).** Strip a small stereo line-in USB interface down to its board and put it in the bay. Wire the IN jack to its line input. Run a short right-angle USB cable along the back wall (the same route as the screen wires) to a Pi USB port. It shows up as a second ALSA card, so no device-tree changes are needed. Avoid mono "mic in" dongles.
+1. **USB audio interface (recommended).** Strip a small stereo line-in USB interface down to its board and put it in the bay. Wire the IN jacks to its line input. Run a short right-angle USB cable along the back wall (the same route as the screen wires) to a Pi USB port. It shows up as a second ALSA card, so no device-tree changes are needed. Avoid mono "mic in" dongles.
 2. **PCM1808 I2S ADC (experimental).** It can share the I2S bus with the DAC (BCLK GPIO18, LRCLK GPIO19, ADC data into GPIO20). But it needs its own master clock and a combined DAC+ADC overlay, and clocking it alongside the JustBoom is fiddly. Only worth it if USB latency is a problem.
 - Either way, the software has to be set up to use the input (for sampling or looping). That's separate from the case.
 
@@ -130,8 +141,9 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 |---|---|
 | USB-C charge port, power switch | 2S charger + 5 V buck -> 5 V into the GPIO 5 V pins (2/4, GND 6), soldered at the DAC's breakout |
 | 1/4" line out, 3.5 mm headphones | DAC pads |
-| RJ45 extension | Pi Ethernet |
-| USB-A extension | any Pi USB port |
+| 1/4" + 3.5 mm line in | ADC bay (future), then USB to the Pi |
+| RJ45 extension (right wall) | Pi Ethernet |
+| USB-A extension (right wall) | any Pi USB port |
 | microSD | slot in the right wall (same place on all models) |
 
 - **Mounting:** the standard 58 x 49 mm hole pattern, shared by 2B/3/4/5, on M2.5 heat-set inserts in the floor (3.6 mm holes). The stack is M2.5 standoffs, Pi, then DAC, held with 4 screws from the top.
@@ -189,14 +201,14 @@ Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB
 2. **18650 cradle** (measured 78.1 x 40 x 20). Only open item: which hole row has the 50 mm spacing (`batt_holes`).
 3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
 4. **Rocker switch** cut-out size and depth.
-5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 20 mm x 32 mm body; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
+5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 19 mm x 32 mm body, real Switchcraft 12B-type is about 17.5 mm; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
 6. **PAM8302** size, **KY-040 encoder offset on its board** (9.5 mm from the front end), the DAC's remaining part height once its jacks are off (4 mm), and the panel-mount RJ45/USB cut-outs.
 
 Battery cradle to switch bottoms: 4.3 mm of clearance.
 
 ## Editing
 - `params.scad`: every dimension. Inches for the case, mm for fasteners and datasheet values.
-- `case.scad`: layout, asserts and geometry. `part = assembly | exploded | shell | shell_print | plate | plate_print | floor | plungers | internals | power | jack_plug`.
+- `case.scad`: layout, asserts and geometry. `part = assembly | exploded | shell | shell_print | plate | plate_print | floor | plungers | internals | power | jack_plug | jack_plug_14 | vp`.
 - `components.scad`: placeholder models for renders only.
 - `testfit.scad`: the test strip, built from the same params.
 - `segfont.scad`: the segment-style lettering used for the panel names.
@@ -212,7 +224,7 @@ The asserts cover:
 - battery, charger, power switch and Pico clearances
 - bed size
 - lettering vs the screen window, vents and back wall
-- audio input jack vs the speaker, amp, back boss and RJ45; ADC bay vs the other floor modules
+- every back-wall jack vs the speaker, amp, PiTFT header, encoders, case bosses, each other and the Pi plug zone; right-wall sockets vs bosses and switches; ADC bay vs the other floor modules
 
 Tested with OpenSCAD 2021.01.
 ```

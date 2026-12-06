@@ -136,15 +136,23 @@ hat_rca_h    = 12.88;         // measured: DAC PCB to top of RCA
 hat_low_h    = 4.0;           // tallest DAC part with RCAs + 3.5 mm jack removed // GUESS
 hat_parts_h  = audio_out == "rca" ? hat_rca_h : hat_low_h;
 // panel jacks on the back wall: [hole dia, body clearance dia, body depth] (mm)
-trs_jack     = [0.375 * IN, 20.0, 32.0];   // 1/4" TRS, open-frame (Switchcraft 12B / Neutrik NMJ type) // GUESS
+trs_jack     = [0.375 * IN, 19.0, 32.0];   // 1/4" TRS, open-frame (Switchcraft 12B / Neutrik NMJ type) // GUESS
 hp_jack      = [6.2, 13.0, 18.0];          // 3.5 mm stereo, switched (NC on T and R), M6 nut     // GUESS
 jack_z       = 0.55 * IN;     // centre height from the bottom
-// audio input (future-ready, unpopulated): 3.5 mm stereo line-in on the back wall behind the speaker,
-// lower than the outputs so its body clears the speaker underneath the panel
-in_jack      = [6.2, 13.0, 18.0];          // same part as the headphone jack // GUESS
-in_jack_x    = 24.0;                       // behind the speaker, right of the back-left boss
-in_jack_z    = 12.0;
-in_label_h   = 4.0;                        // "IN" engraved above the hole, 0.5 mm deep
+// Back wall audio, 4 jacks (v3.10): 3.5 mm IN + 3.5 mm headphones, 1/4" IN + 1/4" line OUT.
+// Jacks under the speaker or the PiTFT's GPIO header sit low (low_jack_z) so their bodies clear them;
+// the 1/4" pair sits right of the screen, either side of a slimmer back case boss.
+in35_x       = 24.0;    // 3.5 mm line in, behind the speaker
+out35_x      = 72.0;    // 3.5 mm headphones (switched), under the screen
+in14_x       = 108.0;   // 1/4" line in, just right of the PiTFT header
+out14_x      = 135.0;   // 1/4" line out
+low_jack_z   = 12.0;
+back_boss_x  = 121.5;  back_boss_d = 7.0;   // between the 1/4" jacks (M3 insert, 1.5 mm wall)
+jack_label_h = 4.0;                          // labels engraved above each jack, 0.5 mm deep
+// RJ45 + USB-A extension sockets moved to the right wall, in front of the Pi (y centres)
+rj45_y       = 20.0;
+usbx_y       = 47.0;
+pitft_hdr    = [7.0, 58.0, 8.5];             // GPIO header under the PiTFT: x from, x to (PCB-local), height // from placeholder
 // ADC bay on the floor: snug cradle for a PCM1808-type I2S ADC breakout or a small USB audio dongle board
 adc_pcb      = [32.0, 22.0, 1.6];          // GUESS (common PCM1808 breakouts are ~30 x 20)
 adc_parts_h  = 6.0;                        // GUESS
