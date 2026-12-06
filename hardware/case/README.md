@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.8 (Dec 6):** the floor is fitted to the salvaged headlamp 18650 cradle (78.1 x 40 x 20, 4 screw holes).
+
 **v3.7 (Dec 6):** battery power is now 2S: two Samsung 35E cells in series, a 2S protection board, a 2S USB-C charger and a 5 V / 5 A buck, each in its own floor cradle. See **Battery power**.
 
 **v3.6 (Dec 6):** BEEPBOOP and DMTR-1 sit on one shared baseline. The top panel has engraved segment-style lettering: **BEEPBOOP** centred over the encoders and **DMTR-1** above the screen's top-left corner. See **Lettering** below.
@@ -88,7 +90,8 @@ With nothing plugged in, the NC contacts pass the headphone signal to the amp an
 Pack: **2x Samsung INR18650-35E in series** (2S, 7.2 V nominal, 8.4 V full, 3500 mAh, about 25 Wh). Check both cells read within 0.05 V of each other before wiring them in series. Charge them to the same level first if they don't.
 
 Layout (floor, under the keyboard, see `renders/power_bays.png`):
-- **2x 18650 holder** front-left: corner locating rims plus 2 M3 countersunk screws from below, with nuts inside the holder. The holder model is still TBD, so its size is a GUESS.
+- **2x 18650 cradle** front-left: the cradle salvaged from a headlamp, 78.1 x 40 x 20 mm, with its original board discarded. It sits in corner locating rims and is held by 4 M2 countersunk screws from below, with nuts in the cradle's counterbored holes. Hole layout (`batt_holes`): two holes 13.35 mm from the negative (spring) end, 32 mm apart; the far holes are 50 mm and 40 mm on from those. Which row is the 50 and which the 40 is read from a photo (GUESS). Before printing the floor, hold it under the cradle and check.
+- Rewire the cradle to **series** even if it came wired in parallel: remove any link joining both positives or both negatives, and run one wire from the + of cell 1 to the - of cell 2. That junction is the BMS **BM** tap.
 - **2S protection board** (~40 x 7 mm strip, B+ / BM / B- / P+ / P-) in a cradle just left of the holder, next to its terminals.
 - **2S USB-C charger** (IP2326-type) against the left wall, behind the holder. Its USB-C port comes out the left wall.
 - **5 V / 5 A buck** (Pololu D36V50F5, 25.4 x 21.1 mm) right of the charger.
@@ -153,7 +156,7 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 | Item | Qty |
 |---|---|
 | M3 heat-set insert (4.0 mm hole) + M3 x 8 countersunk | 7 (shell to floor) |
-| M3 x 6 countersunk + M3 nut | 2 (battery holder) |
+| M2 x 8 countersunk + M2 nut | 4 (battery cradle) |
 | M2 heat-set insert (3.2 mm hole, 3 mm long) | 9 plate pads + 4 Pico + 4 screen + 2 speaker = 19 |
 | M2.5 heat-set insert (3.6 mm hole) | 4 (Pi) |
 | M2.5 male-female standoffs | 4 x 11 mm (2B/3/4) or 4 x 17 mm + 40-pin booster header (Pi 5); + 4 M2.5 x 5 screws |
@@ -168,13 +171,13 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 Test strip 1 (Dec 6): switches and encoder fit perfectly, so `mx_cut` 14.0, the 1.5 mm skin, `enc_hole` 7.3 and the 1.6 mm encoder skin are locked. About 0.5 mm of white frame showed on the PiTFT's FPC-side edge. The window now overlaps the active area by 0.3 mm per side and is shifted 0.4 mm away from the FPC and 0.2 mm away from the header (`pitft_bezel`, `pitft_win_off`).
 Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB top 12.76 mm, RCA height 12.88 mm.
 1. **Speaker tabs**: hole pitch 38 mm, on the 31 mm sides, tab 3 mm below the face.
-2. **18650 holder** footprint (77 x 41 x 21) and hole spacing (50 mm). Model TBD.
+2. **18650 cradle** (measured 78.1 x 40 x 20). Only open item: which hole row has the 50 mm spacing (`batt_holes`).
 3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
 4. **Rocker switch** cut-out size and depth.
 5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 20 mm x 32 mm body; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
 6. **PAM8302** size, **KY-040 encoder offset on its board** (9.5 mm from the front end), the DAC's remaining part height once its jacks are off (4 mm), and the panel-mount RJ45/USB cut-outs.
 
-Battery holder to switch bottoms: 3.3 mm of clearance.
+Battery cradle to switch bottoms: 4.3 mm of clearance.
 
 ## Editing
 - `params.scad`: every dimension. Inches for the case, mm for fasteners and datasheet values.

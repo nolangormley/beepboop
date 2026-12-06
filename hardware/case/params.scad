@@ -180,8 +180,12 @@ amp_pcb       = [20.3, 17.8, 1.6];    // GUESS (verify)
 amp_post_h    = 4.0;
 
 // ---------- battery + power ----------
-batt_holder   = [77.0, 41.0, 21.0];   // 2x 18650 side-by-side holder, wired 2S // GUESS (model TBD)
-batt_holes_dx = 50.0;                 // 2 holes on the long centreline // GUESS
+// Holder: the 2x18650 cradle salvaged from a headlamp (measured Dec 6), rewired to 2S.
+batt_holder   = [78.1, 40.0, 20.0];   // length x width x height (measured)
+// 4 corner screw holes, [x from the negative (spring) end, y across]. Measured: 13.35 mm from
+// the negative end, rows 32 mm apart; the far holes are 50 mm on and 40 mm on.
+batt_holes    = [[13.35, 4.0], [13.35, 36.0], [13.35 + 50.0, 36.0], [13.35 + 40.0, 4.0]];  // which row is 40 vs 50: GUESS from photo
+batt_screw_clear = 2.4;               // M2 (or #2 self-tapper) up from below; nut in the cradle's counterbore // GUESS
 batt_rim_h    = 2.0;
 // 2S pack (Dec 6): 2x Samsung INR18650-35E in series, 2S protection board,
 // 2S USB-C charger (IP2326-type), 5 V / 5 A buck (Pololu D36V50F5 size).

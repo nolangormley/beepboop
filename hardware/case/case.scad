@@ -464,10 +464,10 @@ module floor_plate() {
                         translate([1.5, 1.5, -1]) cube([6, 6, amp_post_h + 5]);
                     }
         }
-        // battery holder screws: M3 countersunk from below, nuts inside the holder
-        for (s = [-1, 1]) translate([batt_x0 + batt_holder[0] / 2 + s * batt_holes_dx / 2, batt_y0 + batt_holder[1] / 2, -0.01]) {
-            cylinder(d = m3_clear, h = floor_t + 1);
-            cylinder(d1 = m3_csk_d, d2 = m3_clear, h = (m3_csk_d - m3_clear) / 2);
+        // battery cradle screws: M2 countersunk from below, nuts in the cradle's counterbores
+        for (h = batt_holes) translate([batt_x0 + h[0], batt_y0 + h[1], -0.01]) {
+            cylinder(d = batt_screw_clear, h = floor_t + 1);
+            cylinder(d1 = m2_csk_d, d2 = batt_screw_clear, h = (m2_csk_d - batt_screw_clear) / 2);
         }
         // speaker-adjacent: nothing
         for (b = bosses) translate([b[0], b[1], -0.01]) {
