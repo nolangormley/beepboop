@@ -5,6 +5,11 @@
 ![solder side](matrix_solder_side.png)
 ![top view](matrix_top_view.png)
 
+Row-coloured versions, easier to follow at the bench. Each row is one colour, drawn as a path through its keys, and every key is labelled with its row and column:
+![rows, solder side](matrix_rows_solder_side.png)
+![rows, top view](matrix_rows_top_view.png)
+(`python3 gen_rows.py gen_wiring.py .` regenerates them.)
+
 - `matrix_solder_side.png` is the plate **from the back**, the way it looks while you solder. It is mirrored left/right compared with the top.
 - `matrix_top_view.png` is the same plate from the keycap side.
 - Each key shows its name and its row/column. Coloured lines are the column wires; dashed lines are the row wires.
