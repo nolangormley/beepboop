@@ -1,0 +1,4 @@
+[submodule "otto"]
+	path = otto
+	url = https://github.com/nolangormley/otto-pi
+	branch = pi2/cross-build
