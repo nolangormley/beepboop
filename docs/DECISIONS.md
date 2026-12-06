@@ -9,7 +9,7 @@ Statuses: **Open** (not decided), **Leaning** (recommendation likely, not confir
 
 ## 1. Audio input path
 
-**Status:** Open
+**Status:** Leaning (USB dongle)
 
 **Question:** how does sound get into BEEPBOOP (for the tape recorder, sampling, a voicebox)?
 The JustBoom DAC is output-only.
@@ -23,10 +23,10 @@ The JustBoom DAC is output-only.
 **Sub-question:** add an onboard electret mic (panel hole + MAX9814 bay in the case)? This only
 makes sense with option A, or with B/C plus a preamp.
 
-**Recommendation:** start with **A**, including the onboard mic. It costs almost nothing, uses
-hardware that's already in the build, and is good enough for a voicebox or lo-fi sampling.
-Option B stays available as a plug-in upgrade for clean recording. GP28 is free in the Pico pin
-plan; GP26/27 are taken by encoder E4.
+**Recommendation:** **B, a USB audio dongle**, with the MAX9814 mic preamp as an optional extra
+in the ADC floor bay for an onboard mic. The Pico will run QMK (see decision 9), which has no USB
+audio, so option A would mean writing custom Pico firmware. The case (v3.9) now has room for four
+jacks: 1/4" and 3.5 mm, each for in and out. The input jacks connect to whichever input path is chosen.
 
 ## 2. One USB-C port for charging and data
 
@@ -125,3 +125,23 @@ issue #8) get a PR?
 
 **Recommendation:** after it's tested on the Pi 2B for CPU headroom and underruns alongside the
 synths. Open it against `fix/desktop-build` like the other PRs.
+
+## 9. Pico firmware
+
+**Status:** Decided: **QMK** on the Pico (RP2040)
+
+QMK supports the RP2040, a COL2ROW diode matrix and rotary encoders out of the box, so the 5x6
+matrix and the four encoders become a keyboard definition plus a keymap. The keymap sends the same
+keys as OTTO's desktop emulator ([emulator-keybinds.png](emulator-keybinds.png)). See
+[firmware/pico/](../firmware/pico).
+
+**Still open: how OTTO on the Pi reads those keys.** The emulator gets its keys from its desktop
+window, and the Pi build (`boards/pi2`) has no window and no input part yet.
+
+| Option | For | Against |
+|---|---|---|
+| **A. evdev controller in otto-pi.** A new `boards/parts/controller/evdev` reads the USB keyboard from `/dev/input` and reuses the emulator's key map. | QMK stays a plain keyboard. Any USB keyboard can drive OTTO on the Pi for testing. Small, self-contained C++ part. | New code in otto-pi. |
+| **B. QMK sends MIDI.** OTTO already takes MIDI in through the ALSA sequencer. | No new OTTO input code for notes. | MIDI only covers notes. The function keys and encoders need a custom mapping on both sides. |
+
+**Recommendation:** **A.** The evdev part fits next to the existing controller parts and keeps the
+QMK side trivial.
