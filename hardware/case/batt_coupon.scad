@@ -19,6 +19,6 @@ difference() {
     for (h = batt_holes) translate([h[0], h[1], -1]) cylinder(d = batt_screw_clear, h = coupon_t + 2);
     // labels engraved 0.4 mm on top: "-" at the spring (negative) end, row spacing next to each row
     translate([1.5, Wd / 2 - 2.5, coupon_t - 0.4]) linear_extrude(1) seg_text("-", 5, 3.4, 0.9, 0.25, 1.1);
-    translate([(batt_holes[1][0] + batt_holes[2][0]) / 2 - 4, batt_holes[2][1] - 6, coupon_t - 0.4]) linear_extrude(1) seg_text("50", 5, 3.4, 0.9, 0.25, 1.1);
-    translate([(batt_holes[0][0] + batt_holes[3][0]) / 2 - 4, batt_holes[3][1] + 1.5, coupon_t - 0.4]) linear_extrude(1) seg_text("40", 5, 3.4, 0.9, 0.25, 1.1);
+    translate([(batt_holes[0][0] + batt_holes[2][0]) / 2 - 4, batt_holes[2][1] + 1.5, coupon_t - 0.4]) linear_extrude(1) seg_text("50", 5, 3.4, 0.9, 0.25, 1.1);
+    translate([(batt_holes[1][0] + batt_holes[3][0]) / 2 - 4, batt_holes[3][1] - 6, coupon_t - 0.4]) linear_extrude(1) seg_text("40", 5, 3.4, 0.9, 0.25, 1.1);
 }

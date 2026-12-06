@@ -116,7 +116,7 @@ How to populate it later:
 Pack: **2x Samsung INR18650-35E in series** (2S, 7.2 V nominal, 8.4 V full, 3500 mAh, about 25 Wh). Check both cells read within 0.05 V of each other before wiring them in series. Charge them to the same level first if they don't.
 
 Layout (floor, under the keyboard, see `renders/power_bays.png`):
-- **2x 18650 cradle** front-left: the cradle salvaged from a headlamp, 78.1 x 40 x 20 mm, with its original board discarded. It sits in corner locating rims and is held by 4 M2 countersunk screws from below, with nuts in the cradle's counterbored holes. Hole layout (`batt_holes`): two holes 13.35 mm from the negative (spring) end, 32 mm apart; the far holes are 50 mm and 40 mm on from those. Which row is the 50 and which the 40 is read from a photo (GUESS). Before printing the floor, hold it under the cradle and check.
+- **2x 18650 cradle** front-left: the cradle salvaged from a headlamp, 78.1 x 40 x 20 mm, with its original board discarded. It sits in corner locating rims and is held by 4 M2 countersunk screws from below, with nuts in the cradle's counterbored holes. Hole layout (`batt_holes`): two holes 13.35 mm from the negative (spring) end, 32 mm apart; the far holes are 50 mm and 40 mm on from those. Coupon-tested (Dec 6): the 50 mm row is at the front (y 4) and the 40 mm row at the back.
 - Rewire the cradle to **series** even if it came wired in parallel: remove any link joining both positives or both negatives, and run one wire from the + of cell 1 to the - of cell 2. That junction is the BMS **BM** tap.
 - **2S protection board** (~40 x 7 mm strip, B+ / BM / B- / P+ / P-) in a cradle just left of the holder, next to its terminals.
 - **2S USB-C charger** (IP2326-type) against the left wall, behind the holder. Its USB-C port comes out the left wall.
@@ -198,7 +198,7 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 Test strip 1 (Dec 6): switches and encoder fit perfectly, so `mx_cut` 14.0, the 1.5 mm skin, `enc_hole` 7.3 and the 1.6 mm encoder skin are locked. About 0.5 mm of white frame showed on the PiTFT's FPC-side edge. The window now overlaps the active area by 0.3 mm per side and is shifted 0.4 mm away from the FPC and 0.2 mm away from the header (`pitft_bezel`, `pitft_win_off`).
 Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB top 12.76 mm, RCA height 12.88 mm.
 1. **Speaker tabs**: hole pitch 38 mm, on the 31 mm sides, tab 3 mm below the face.
-2. **18650 cradle** (measured 78.1 x 40 x 20). Only open item: which hole row has the 50 mm spacing (`batt_holes`).
+2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon.
 3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
 4. **Rocker switch** cut-out size and depth.
 5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 19 mm x 32 mm body, real Switchcraft 12B-type is about 17.5 mm; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).

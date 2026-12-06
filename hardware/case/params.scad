@@ -202,7 +202,7 @@ amp_post_h    = 4.0;
 batt_holder   = [78.1, 40.0, 20.0];   // length x width x height (measured)
 // 4 corner screw holes, [x from the negative (spring) end, y across]. Measured: 13.35 mm from
 // the negative end, rows 32 mm apart; the far holes are 50 mm on and 40 mm on.
-batt_holes    = [[13.35, 4.0], [13.35, 36.0], [13.35 + 50.0, 36.0], [13.35 + 40.0, 4.0]];  // which row is 40 vs 50: GUESS from photo
+batt_holes    = [[13.35, 4.0], [13.35, 36.0], [13.35 + 50.0, 4.0], [13.35 + 40.0, 36.0]];  // rows swapped after coupon test (Dec 6): 50 mm row at the front
 batt_screw_clear = 2.4;               // M2 (or #2 self-tapper) up from below; nut in the cradle's counterbore // GUESS
 batt_rim_h    = 2.0;
 // 2S pack (Dec 6): 2x Samsung INR18650-35E in series, 2S protection board,
