@@ -1,0 +1,127 @@
+# Decisions to make
+
+Open questions about the build, each with its options and a recommendation. When one is decided,
+set its status to **Decided**, record what was chosen and why, and leave it in place as a record.
+
+Statuses: **Open** (not decided), **Leaning** (recommendation likely, not confirmed), **Decided**.
+
+---
+
+## 1. Audio input path
+
+**Status:** Open
+
+**Question:** how does sound get into BEEPBOOP (for the tape recorder, sampling, a voicebox)?
+The JustBoom DAC is output-only.
+
+| Option | For | Against |
+|---|---|---|
+| **A. Pico ADC + MAX9814 mic preamp.** MAX9814 (electret mic + automatic gain) into the RP2040 ADC on GP28. The Pico sends it to the Pi as a USB audio device next to its key events. | Nearly free: the Pico is already there, and a MAX9814 board is about $5. The AGC makes a cheap mic usable. Lo-fi character suits the device. | RP2040 ADC is 12-bit but about 8-9 effective bits, noisy, with no line input. USB audio on the Pico is firmware work (TinyUSB UAC). Mono only. |
+| **B. USB audio dongle.** A class-compliant USB interface on the USB-A extension. | Clean audio, line/mic in, works with OTTO's RtAudio today, no firmware. | An extra part that hangs off the case or takes up space inside. Uses a USB port. |
+| **C. I2S ADC (e.g. PCM1808).** A stereo ADC board on the Pi's I2S bus. | Good quality, stays inside the case, stereo line in. | Has to share I2S clocks with the DAC (the PCM1808 needs a master clock the Pi header doesn't provide). Needs a custom device-tree overlay. Fiddly. |
+
+**Sub-question:** add an onboard electret mic (panel hole + MAX9814 bay in the case)? This only
+makes sense with option A, or with B/C plus a preamp.
+
+**Recommendation:** start with **A**, including the onboard mic. It costs almost nothing, uses
+hardware that's already in the build, and is good enough for a voicebox or lo-fi sampling.
+Option B stays available as a plug-in upgrade for clean recording. GP28 is free in the Pico pin
+plan; GP26/27 are taken by encoder E4.
+
+## 2. One USB-C port for charging and data
+
+**Status:** Open
+
+**Question:** replace the USB-A and Ethernet panel extensions with a single USB-C port, split
+inside into charge power (to the 2S charger) and data (to the Pi)?
+
+| Option | For | Against |
+|---|---|---|
+| **A. Single USB-C (split breakout).** | One clean port. Fewer extensions and less wiring inside. | The Pi 2B can only be a USB *host*, so the data side needs an OTG-style adapter to plug in a controller or stick, and it can't appear on a laptop. Loses wired Ethernet (Wi-Fi only for SSH). |
+| **B. Keep USB-C charge + USB-A + RJ45 (current case v3.8).** | Works with the 2B as-is: plug in any USB device, wired SSH. | Three ports on the case. |
+
+**Recommendation:** **B for now.** Single-port USB-C only pays off on a Pi 4/5, where the Pi can
+act as a USB device (USB-MIDI or a drive on a laptop). Revisit if the Pi is swapped. See
+[UPGRADES.md](UPGRADES.md).
+
+## 3. Speaker and amp
+
+**Status:** Leaning (not ordered)
+
+**Question:** buy the speaker the case is designed around?
+
+- 28 x 31 x 15 mm sealed-box speaker, 3 W 8 ohm (the case's speaker cradle is sized for it)
+- Adafruit PAM8302 2.5 W mono amp, fed through the 3.5 mm jack's switch contacts so headphones mute it
+
+**Recommendation:** order both. The case already has the grille and cradle for them. Confirm the
+speaker's tab positions against the cradle when it arrives (still a GUESS in the case).
+
+## 4. Power parts to buy
+
+**Status:** Open
+
+| Part | Options | Notes |
+|---|---|---|
+| 2S USB-C charger | IP2326-based board | The case has a cradle for it; confirm board size on arrival. |
+| 5 V / 5 A buck | **Pololu D36V50F5** (~$30, known-good, small, handles a later Pi 5) vs a cheap module (~$5, unknown ripple and real current rating) | A noisy buck can be heard on the audio output. |
+| Rocker switch | Panel rocker, size TBD | The case cutout is a GUESS until the part is chosen. |
+| Fuse | Inline blade or polyfuse on the pack output | Feeding 5 V in on the GPIO pins bypasses the Pi's own polyfuse. |
+
+**Recommendation:** Pololu D36V50F5 for the buck (quiet, and no change needed for a Pi 5). Add a
+fuse on P+ before the switch. Choose the rocker before printing the shell so its cutout can be set.
+
+## 5. PiTFT buttons: desolder or keep clearance
+
+**Status:** Open
+
+**Question:** the PiTFT 2.2" has four tactile buttons that this build doesn't use.
+
+| Option | For | Against |
+|---|---|---|
+| **A. Desolder them.** | Flatter board, simpler panel, no accidental presses. | Permanent. Loses four free inputs (GPIO 17/22/23/27). |
+| **B. Keep them, leave clearance.** | Reversible. `pitft_buttons = true` + `button_plungers_optional.stl` can expose them later. | Needs case clearance under the panel. |
+
+**Recommendation:** **B.** It costs nothing and keeps the option open
+([UPGRADES.md](UPGRADES.md#6-spare-inputs-the-pitft-buttons)).
+
+## 6. Upstream OTTO pull requests
+
+**Status:** Open
+
+**Question:** offer general fixes back to bitfieldaudio/OTTO?
+
+Candidates (from nolangormley/otto-pi): #3 output-only audio crash, #2 skip silent voices,
+#6 Nuke control-rate, #7 real-time audio priority, #5 lean dependencies, #1 otto_bench,
+#4 OTTO_SKIA_GPU, plus the build bit-rot fixes on `fix/desktop-build`.
+
+- Needs a real GitHub fork of bitfieldaudio/OTTO first (otto-pi was created standalone, not as a
+  fork). Then push clean, rebased branches there.
+- Upstream has had no commits since January 2023, so a merge isn't likely. The PRs would still
+  help anyone else trying to build it.
+
+**Recommendation:** open the build fixes and #3 first, since they're the most useful to others.
+Nothing goes upstream without the owner's OK.
+
+## 7. Licence for this repo
+
+**Status:** Leaning
+
+**Question:** which licence covers the case, wiring, firmware and docs?
+
+| Option | For | Against |
+|---|---|---|
+| **CC BY-NC-SA 4.0** (current `LICENSE`) | Matches OTTO. Simple: one licence for the whole project. | Non-commercial. CC licences are a poor fit for firmware code. |
+| CC BY-NC-SA for hardware/docs + MIT/GPL for firmware | Proper software licence for code. | Two licences to explain. |
+| CERN-OHL for hardware | Designed for hardware. | Less familiar. |
+
+**Recommendation:** keep CC BY-NC-SA 4.0 for now. Revisit when Pico firmware exists.
+
+## 8. Tape recorder PR
+
+**Status:** Open
+
+**Question:** when does the 4-track tape recorder (otto-pi branch `claude/project-thread-icrb4i`,
+issue #8) get a PR?
+
+**Recommendation:** after it's tested on the Pi 2B for CPU headroom and underruns alongside the
+synths. Open it against `fix/desktop-build` like the other PRs.
