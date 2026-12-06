@@ -5,8 +5,10 @@ and rotary encoders. It shows up on the Pi as a USB keyboard. The keymap sends t
 OTTO's desktop emulator ([`../../docs/emulator-keybinds.png`](../../docs/emulator-keybinds.png)),
 so the same OTTO key handling works on the desktop and on the device.
 
-Not written yet. Planned contents of this folder: a QMK keyboard definition (`keyboard.json`) and
-a `keymaps/default/keymap.c`, built with `qmk compile` and flashed with the BOOTSEL UF2 drag-and-drop.
+**Draft, not compiled yet:** [`qmk/beepboop/`](qmk/beepboop) holds the keyboard definition
+(`keyboard.json`) and `keymaps/default/keymap.c`. To build, copy `qmk/beepboop` into
+`qmk_firmware/keyboards/`, run `qmk compile -kb beepboop -km default`, then hold BOOTSEL while
+plugging in the Pico and drag the `.uf2` onto it. See [`qmk/beepboop/README.md`](qmk/beepboop/README.md).
 
 ## Pin plan
 
