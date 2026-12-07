@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.14 (Dec 7):** speaker mount drawn round the DWEII 3 W 8 ohm cavity speaker (27 x 30 x 15 mm, listing dimensions): diagonal mounting ears, a round grille over the driver. Only `shell.stl` changed. Caliper the speaker when it arrives before printing the shell.
+
 **v3.13 (Dec 7):** PC-style I/O plate for the Pi. The Pi is turned so its USB/Ethernet end sits against the right wall, behind a swappable printed plate (one per Pi model: `stl/io_shield_pi23.stl`, `io_shield_pi4.stl`, `io_shield_pi5.stl`). The RJ45 and USB-A extensions are gone. The Pico now talks to the Pi over the serial pins instead of USB (`firmware/pico/qmk/beepboop/README.md`, `firmware/pi/`). Also: the front, left and right switch-plate pads are wider and taller, run out to the wall and fuse into it, with a gusset underneath, so they're much stronger in PLA. The old layout is still there with `pi_io = "ext"`.
 
 **v3.12 (Dec 7):** zip-tie retention for the 18650s, so a drop can't knock the cells out of the cradle. Two zip ties run lengthwise over each cell, down both cradle ends, through slots in the floor and along a 1 mm groove underneath. Only `floor.stl` changed.
@@ -78,7 +80,10 @@ See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams o
 - Print the shell with **4 perimeters and 30-40% infill** (gyroid or cubic). Set the inserts at about 200 °C and let them sink in under their own weight; don't push. If you want more margin, add a modifier for 100% infill over the pads, or print the shell in PETG.
 
 ## Speaker and amp
-- **Speaker** (28.2 x 31 x 15.3 mm sealed box): top-left, under a hex grille, in a cradle on the panel underside with 2 M2 screws through its tabs.
+- **Speaker: DWEII 3 W 8 ohm cavity speaker** (listed as 27 x 30 x 15 mm; the JST-PH2.0 lead version suits the PAM8302). It sits top-left, face up against the panel underside, in a cradle (`renders/speaker_mount.png`). The 30 mm side runs along the case.
+  - Its two mounting ears are on the 30 mm sides, at opposite corners (diagonal), so the cradle has a notch for each and an M2 insert boss under each ear hole. Screw it up with **2 M2 x 5** screws.
+  - The grille is a round hex pattern over the 22 mm driver only (`renders/speaker_grille.png`).
+  - **Measure on arrival** (all `// GUESS` in params.scad): body `spk_body` [30, 27, 15]; ear stick-out, width and thickness `spk_ear` [6, 8, 2]; ear offset from centre along the 30 mm side `spk_ear_off` 7.5; hole in from the ear tip `spk_ear_hole_in` 3; face to top of the ears `spk_tab_z` 3; driver diameter `spk_driver_d` 22. Then re-render the shell.
   - I moved it from the right to the left because there's no room above the Pi + DAC stack: a 15.3 mm box needs 15.3 mm, and there's only about 13 mm over the HAT and 11 mm over the Pi's USB end. On the right the grille stays as a vent over the Pi. Top-left is also where the OP-1 has its speaker.
 - **PAM8302** amp: on the floor directly under the speaker, located by 4 corner posts plus a square of foam tape.
 - Amp input: fed through the headphone jack's switch contacts (see Audio below), so plugging in headphones mutes the speaker.
@@ -220,7 +225,7 @@ Everything else stays inside:
 ## Guesses (all `// GUESS` in params.scad; measure, edit, re-render)
 Test strip 1 (Dec 6): switches and encoder fit perfectly, so `mx_cut` 14.0, the 1.5 mm skin, `enc_hole` 7.3 and the 1.6 mm encoder skin are locked. About 0.5 mm of white frame showed on the PiTFT's FPC-side edge. The window now overlaps the active area by 0.3 mm per side and is shifted 0.4 mm away from the FPC and 0.2 mm away from the header (`pitft_bezel`, `pitft_win_off`).
 Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB top 12.76 mm, RCA height 12.88 mm.
-1. **Speaker tabs**: hole pitch 38 mm, on the 31 mm sides, tab 3 mm below the face.
+1. **Speaker** (DWEII 3 W 8 ohm, ordered): body 30 x 27 x 15, diagonal ears 6 mm out, 8 wide, 2 thick, 7.5 mm off centre, holes 3 mm from the tips, ear tops 3 mm below the face, 22 mm driver. Caliper all of these.
 2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon. The zip ties assume the cell tops are no higher than the 20 mm cradle height, and that the cells are centred about 11 mm and 31 mm from the cradle's front edge (`tie_y`).
 3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
 4. **Power switch** body depth behind the wall (26 mm assumed) and the TPS565201 board size.

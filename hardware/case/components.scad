@@ -54,8 +54,13 @@ module mx_switch_cap() {
 // origin = centre of the speaker face, box hangs down
 module speaker_box() {
     translate([-spk_body[0] / 2, -spk_body[1] / 2, -spk_body[2]]) cube(spk_body);
-    for (s = [-1, 1]) translate([-spk_tab_w / 2, s > 0 ? spk_body[1] / 2 : -spk_tab_pitch / 2 - 3.5, -spk_tab_z - 1.5])
-        cube([spk_tab_w, spk_tab_pitch / 2 + 3.5 - spk_body[1] / 2, 1.5]);
+    translate([0, 0, -0.5]) cylinder(d = spk_driver_d, h = 0.5);
+    // diagonal mounting ears on the 30 mm sides
+    for (s = [-1, 1]) translate([s * spk_ear_off - spk_ear[1] / 2, s > 0 ? spk_body[1] / 2 - 0.01 : -spk_body[1] / 2 - spk_ear[0] + 0.01, -spk_tab_z - spk_ear[2]])
+        difference() {
+            cube([spk_ear[1], spk_ear[0], spk_ear[2]]);
+            translate([spk_ear[1] / 2, s > 0 ? spk_ear[0] - spk_ear_hole_in : spk_ear_hole_in, -1]) cylinder(d = 2.4, h = spk_ear[2] + 2, $fn = 16);
+        }
 }
 module batt_2x18650() {
     difference() {

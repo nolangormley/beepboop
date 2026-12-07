@@ -71,7 +71,8 @@ panel_under = case_h - panel_t;
 
 // speaker top-left, screen right of it
 spk_c  = [wall + 1.0 + spk_cradle_t + spk_clear + spk_body[0] / 2, (kz_y1 + D - wall) / 2];
-spk_tabs = [for (s = [-1, 1]) [spk_c[0], spk_c[1] + s * spk_tab_pitch / 2]];
+spk_ear_y = spk_body[1] / 2 + spk_ear[0] - spk_ear_hole_in;   // ear hole from the body centre, across
+spk_tabs = [for (s = [-1, 1]) [spk_c[0] + s * spk_ear_off, spk_c[1] + s * spk_ear_y]];   // diagonal ears
 spk_cr_half = [spk_body[0] / 2 + spk_clear + spk_cradle_t, spk_body[1] / 2 + spk_clear + spk_cradle_t];
 
 // screen
@@ -310,6 +311,8 @@ for (s = plate_screws) if (s[2] == 0) assert(panel_under - plate_pad_h_wall - pl
 assert(spk_c[0] - spk_cr_half[0] >= wall + 0.5, "speaker cradle hits left wall");
 assert(scr_x0 >= spk_c[0] + spk_cr_half[0] + 1, "speaker cradle hits screen");
 assert(spk_c[1] - spk_cr_half[1] >= plate_y1 + 2 && spk_c[1] + spk_cr_half[1] <= D - wall - 1, "speaker doesn't fit the top band");
+assert(spk_ear_off + spk_ear[1] / 2 <= spk_body[0] / 2, "speaker ear past the body corner");
+assert(spk_c[1] + spk_ear_y + small_boss_d / 2 <= D - wall - 0.5 && spk_c[1] - spk_ear_y - small_boss_d / 2 >= plate_y1 + plate_clear + 0.5, "speaker ear boss runs out of the top band");
 for (t = spk_tabs) for (b = bosses) assert(norm(t - b) > case_boss_d / 2 + small_boss_d / 2, "speaker tab boss hits case boss");
 assert(spk_tab_z + panel_t - 1 >= m2_insert_len, "speaker tab boss too short for an insert");
 assert(panel_under - spk_body[2] >= floor_top + amp_post_h + amp_pcb[2] + 8, "amp under speaker too tight");
@@ -377,8 +380,9 @@ module shell() {
                 translate([-spk_cr_half[0], -spk_cr_half[1], 0]) cube([2 * spk_cr_half[0], 2 * spk_cr_half[1], spk_cradle_h + 0.01]);
                 translate([-spk_cr_half[0] + spk_cradle_t, -spk_cr_half[1] + spk_cradle_t, -1])
                     cube([2 * (spk_cr_half[0] - spk_cradle_t), 2 * (spk_cr_half[1] - spk_cradle_t), spk_cradle_h + 2]);
-                // tab notches in the y-end walls
-                translate([-(spk_tab_w + 1) / 2, -spk_cr_half[1] - 1, -1]) cube([spk_tab_w + 1, 2 * spk_cr_half[1] + 2, spk_cradle_h + 2]);
+                // ear notches in the long walls (diagonal: +y wall at +x, -y wall at -x)
+                for (s = [-1, 1]) translate([s * spk_ear_off - (spk_ear[1] + 1) / 2, s > 0 ? spk_cr_half[1] - spk_cradle_t - 1 : -spk_cr_half[1] - 1, -1])
+                    cube([spk_ear[1] + 1, spk_cradle_t + 2, spk_cradle_h + 2]);
             }
             for (t = spk_tabs) translate([t[0], t[1], panel_under - spk_tab_z]) cylinder(d = small_boss_d, h = spk_tab_z + 0.01);
             // zip-tie anchors for the screen wires
@@ -401,7 +405,7 @@ module shell() {
         for (i = [-10 : 10], j = [-10 : 10]) {
             gx = spk_c[0] + i * grille_pitch + (j % 2) * grille_pitch / 2;
             gy = spk_c[1] + j * grille_pitch * 0.866;
-            if (abs(gx - spk_c[0]) <= spk_body[0] / 2 - grille_inset && abs(gy - spk_c[1]) <= spk_body[1] / 2 - grille_inset)
+            if (norm([gx - spk_c[0], gy - spk_c[1]]) <= spk_driver_d / 2 - grille_hole / 2 - 0.5)
                 translate([gx, gy, panel_under - 1]) cylinder(d = grille_hole, h = panel_t + 2, $fn = 16);
         }
         for (t = spk_tabs) translate([t[0], t[1], panel_under - spk_tab_z - 0.01]) cylinder(d = m2_insert_hole, h = m2_insert_len + 0.5);
