@@ -1,7 +1,9 @@
-// BEEPBOOP DMTR-1: QMK keymap for the Pico (RP2040). DRAFT, not compiled yet.
+// BEEPBOOP: QMK keymap for the Pico (RP2040). Compiles against QMK master (Dec 2026); untested on hardware.
 // Sends the keycodes OTTO's pi2 evdev input expects (see otto BUILD.md "Input: USB keyboard / Pico with QMK").
 // LAYOUT arguments are in MATRIX order: R0 C0..C5, R1 C0..C5, ... (key names in the comments).
 #include QMK_KEYBOARD_H
+#include "host.h"
+#include "uart.h"
 
 enum layers { BASE, FN };
 
@@ -74,7 +76,34 @@ static const uint16_t enc_kc[4] = {LCTL(KC_Q), LCTL(KC_W), LCTL(KC_E), LCTL(KC_R
 static bool           enc_last[4];
 static uint16_t       enc_t[4];
 
+// ---- serial link to the Pi (v3.13) ----
+// The Pico isn't plugged into the Pi any more: every keyboard report also goes out on
+// UART0 (GP0 TX -> Pi GPIO15/RXD pin 10, GP1 RX <- Pi GPIO14/TXD pin 8), 115200 8N1.
+// Frame (10 bytes): 0xB0 0x0B mods k0 k1 k2 k3 k4 k5 xor(mods..k5).
+// beepboop-keys on the Pi turns the frames back into key presses (firmware/pi/).
+// USB still works as normal when the Pico is plugged into a computer.
+static host_driver_t *usb_driver;
+static host_driver_t  link_driver;
+
+static void link_send_keyboard(report_keyboard_t *r) {
+    uint8_t f[10] = {0xB0, 0x0B, r->mods};
+    uint8_t x     = r->mods;
+    for (int i = 0; i < 6; i++) {
+        f[3 + i] = r->keys[i];
+        x ^= r->keys[i];
+    }
+    f[9] = x;
+    uart_transmit(f, sizeof f);
+    usb_driver->send_keyboard(r);
+}
+
 void keyboard_post_init_user(void) {
+    uart_init(115200);
+    usb_driver                = host_get_driver();
+    link_driver               = *usb_driver;
+    link_driver.send_keyboard = link_send_keyboard;
+    host_set_driver(&link_driver);
+
     for (int i = 0; i < 4; i++) {
         gpio_set_pin_input_high(enc_sw[i]);
         enc_last[i] = true;

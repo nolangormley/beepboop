@@ -6,9 +6,11 @@ says what's already prepared, what you'd need to buy or change, and what's untes
 
 ## 1. Swap the Pi (3B+, 4 or 5)
 
-The case takes any 85 x 56 mm Pi without reprinting. Nothing on the outside plugs into the Pi
-directly: power comes in through the GPIO 5 V pins, audio comes from the DAC, and USB, Ethernet
-and the SD card all reach the Pi through panel-mount extensions. The step-by-step is in
+The case takes any 85 x 56 mm Pi. The Pi's USB/Ethernet end sits against the right wall behind a
+swappable printed I/O plate, like a PC motherboard: print the plate for your model
+(`io_shield_pi23.stl`, `io_shield_pi4.stl` or `io_shield_pi5.stl`). Power comes in through the GPIO
+5 V pins, audio comes from the DAC, and the Pico talks to the Pi over the header UART, so nothing
+else plugs into the Pi. The step-by-step is in
 [hardware/case/README.md, "Swapping the Pi"](../hardware/case/README.md#swapping-the-pi-2b---3b--3b--4--5).
 The short version is to lift out the DAC (the screen and power wires stay soldered to it), unscrew
 the Pi and drop the new one in.
@@ -63,8 +65,8 @@ same size class, and the wiring (B+ / BM / B- / P+ / P-) is identical.
 
 The JustBoom DAC is output-only, so there's no way to get sound in yet. Two options:
 
-- **USB audio interface:** the easiest. Plug any class-compliant USB interface into the USB
-  extension. OTTO talks to audio through RtAudio, so you pick the device on the command line just
+- **USB audio interface:** the easiest. Plug any class-compliant USB interface into one of the
+  Pi's USB ports on the I/O plate. OTTO talks to audio through RtAudio, so you pick the device on the command line just
   like the DAC.
 - **I2S ADC board:** neater, because it stays inside the case. It would share the I2S bus with the
   DAC, so look for a combined DAC+ADC HAT, or an ADC that can run as an I2S secondary alongside it.

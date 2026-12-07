@@ -67,3 +67,15 @@ In the firmware, the columns are outputs driven low one at a time, and the rows 
 - Many KY-040 boards have no pull-up on SW, so enable the Pico's internal pull-ups on all encoder pins in the firmware.
 - GP23/24/25/29 are used on the Pico board itself (GP25 is the LED), so they're left out.
 - Wire the encoders after the plate is in. They're mounted in the shell's top, not on the plate, so give their leads to the Pico about 20 cm.
+
+## Pico to Pi serial link (case v3.13)
+The Pico no longer plugs into the Pi's USB. Four wires instead:
+
+| Pico | Goes to |
+|---|---|
+| GP0 (pin 1, UART0 TX) | Pi header pin 10 (GPIO15, RXD) |
+| GP1 (pin 2, UART0 RX) | Pi header pin 8 (GPIO14, TXD) |
+| GND (pin 3) | Pi header pin 6, or any GND |
+| VSYS (pin 39) | buck 5 V out |
+
+TX goes to RX both ways. GP0 and GP1 aren't used by the matrix or encoders. Pins 8 and 10 aren't used by the DAC or the screen. Firmware: [`firmware/pico/qmk/beepboop/README.md`](../../firmware/pico/qmk/beepboop/README.md); Pi service: [`firmware/pi/README.md`](../../firmware/pi/README.md).

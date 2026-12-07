@@ -109,6 +109,25 @@ knob_d       = 0.70 * IN;      // placeholder knob
 // port is a panel-mount extension, so the Pi's own ports never have to line up
 // with the walls. Set pi_model to check clearances for the board you fit.
 pi_model     = "2b";           // "2b" | "3b" | "4" | "5"
+// v3.13 Pi I/O: "shield" = Pi turned so its USB/Ethernet end faces the right wall, with a
+// swappable screw-on I/O plate per Pi model (like a PC case). "ext" = old v3.3-v3.12 layout
+// (USB/Ethernet end inward, RJ45 + USB-A panel extensions on the right wall).
+pi_io          = "shield";
+shield_model   = pi_model == "4" ? "pi4" : pi_model == "5" ? "pi5" : "pi23";   // which I/O plate to print
+shield_t       = 1.6;           // plate thickness = rebate depth in the wall
+shield_port_in = 0.7;           // Pi port faces sit this far inside the case's outer face
+shield_back_gap= 5.5;           // Pi PCB back edge to the back wall's inner face (keeps the plate off the rounded corner)
+shield_margin  = 1.8;           // plate beyond the wall notch, front and back
+shield_top     = 17.0;          // notch height above the Pi PCB top (tallest port is the 16 mm USB stack)
+shield_lip_top = 7.0;           // plate above the notch (carries the 2 screws)
+// port openings per plate: [Pi-local y centre, width, height above the Pi PCB top]
+shield_ports = [
+    ["pi23", [[10.25, 16.0, 13.5], [29.0, 15.0, 16.0], [47.0, 15.0, 16.0]]],   // 2B / 3B / 3B+: Ethernet, 2x USB stacks
+    ["pi4",  [[9.0, 15.0, 16.0], [27.0, 15.0, 16.0], [45.75, 16.0, 13.5]]],    // Pi 4: USB, USB, Ethernet
+    ["pi5",  [[10.2, 16.0, 13.5], [29.1, 15.0, 16.0], [47.0, 15.0, 16.0]]]     // Pi 5: Ethernet back on the Pi 3 side // GUESS
+];
+shield_label = [["pi23", "2B-3"], ["pi4", "4"], ["pi5", "5"]];
+pi5_heatsink_h = 6.0;           // shield layout: Pi 5 runs a low stick-on heatsink, not the Active Cooler // GUESS
 pi5_cooler_h = 9.0;            // official Active Cooler above the PCB  // GUESS
 hat_standoff_tall = 17.0;      // Pi 5 + cooler: 17 mm standoffs + 40-pin booster header
 pi_wall_ports = false;         // true = old v1-v3 holes for the 2B's own power/HDMI in the back wall
@@ -127,7 +146,7 @@ pi_port_overhang = 2.0;       // USB/Ethernet past PCB edge // GUESS
 
 // ---------- JustBoom DAC HAT ----------
 hat_pcb      = [65.0, 56.5, 1.6];
-hat_standoff = pi_model == "5" ? hat_standoff_tall : 12.76 - 1.6;   // measured on the 2B: Pi PCB top to DAC PCB top = 12.76
+hat_standoff = pi_model == "5" && pi_io != "shield" ? hat_standoff_tall : 12.76 - 1.6;   // measured on the 2B: Pi PCB top to DAC PCB top = 12.76
 // Audio out: "rca" keeps the DAC's own RCA pair + 3.5 mm jack (back wall holes);
 // "panel" = both desoldered, a 1/4" TRS line out and a switched 3.5 mm headphone
 // jack panel-mounted on the back wall, wired to the DAC pads.
@@ -178,8 +197,11 @@ plate_t       = panel_t;      // = panel thickness, so the plate sits flush
 plate_margin  = 0.20 * IN;    // plate edge beyond the key zone: front, left, right
 plate_margin_back = 1.5;      // back edge only (mm): screen PCB sits just behind
 plate_clear   = 0.25;         // gap plate <-> panel opening, per side (mm)
-plate_pad_h   = 3.5;          // screw pads hanging under the panel (mm)
-plate_pad_w   = 6.0;          // (mm)
+plate_pad_h   = 3.5;          // back screw pads (limited by the screen PCB under them) (mm)
+plate_pad_h_wall = 5.0;       // front/left/right pads: taller, run out to the wall and fuse into it (v3.13)
+plate_gusset  = 5.0;          // 45-degree gusset under each wall pad, down the wall (mm)
+plate_pad_w   = 8.0;          // front/left/right pads (mm): was 6 (1.4 mm walls round the insert), 8 gives 2.4 mm
+plate_pad_w_back = 6.0;       // back pads stay 6 (PiTFT tact switches beside them)
 plate_pad_overlap = 2.0;      // pad length fused to panel underside (mm), back pads use 1.5
 m2_csk_d      = 4.0;          // M2 countersunk head
 m2_insert_len = 3.0;          // short M2 insert, goes through the pad

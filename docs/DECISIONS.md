@@ -17,7 +17,7 @@ The JustBoom DAC is output-only.
 | Option | For | Against |
 |---|---|---|
 | **A. Pico ADC + MAX9814 mic preamp.** MAX9814 (electret mic + automatic gain) into the RP2040 ADC on GP28. The Pico sends it to the Pi as a USB audio device next to its key events. | Nearly free: the Pico is already there, and a MAX9814 board is about $5. The AGC makes a cheap mic usable. Lo-fi character suits the device. | RP2040 ADC is 12-bit but about 8-9 effective bits, noisy, with no line input. USB audio on the Pico is firmware work (TinyUSB UAC). Mono only. |
-| **B. USB audio dongle.** A class-compliant USB interface on the USB-A extension. | Clean audio, line/mic in, works with OTTO's RtAudio today, no firmware. | An extra part that hangs off the case or takes up space inside. Uses a USB port. |
+| **B. USB audio dongle.** A class-compliant USB interface in one of the Pi's USB ports (I/O plate). | Clean audio, line/mic in, works with OTTO's RtAudio today, no firmware. | An extra part that hangs off the case or takes up space inside. Uses a USB port. |
 | **C. I2S ADC (e.g. PCM1808).** A stereo ADC board on the Pi's I2S bus. | Good quality, stays inside the case, stereo line in. | Has to share I2S clocks with the DAC (the PCM1808 needs a master clock the Pi header doesn't provide). Needs a custom device-tree overlay. Fiddly. |
 
 **Sub-question:** add an onboard electret mic (panel hole + MAX9814 bay in the case)? This only
@@ -32,13 +32,17 @@ jacks: 1/4" and 3.5 mm, each for in and out. The input jacks connect to whicheve
 
 **Status:** Open
 
-**Question:** replace the USB-A and Ethernet panel extensions with a single USB-C port, split
-inside into charge power (to the 2S charger) and data (to the Pi)?
+**Status update (case v3.13):** the USB-A and RJ45 extensions are gone. The Pi's own ports now face
+out through a printed I/O plate, which settles most of this question in favour of keeping the
+Pi's ports.
+
+**Question:** replace the Pi's ports with a single USB-C port, split inside into charge power (to
+the 2S charger) and data (to the Pi)?
 
 | Option | For | Against |
 |---|---|---|
 | **A. Single USB-C (split breakout).** | One clean port. Fewer extensions and less wiring inside. | The Pi 2B can only be a USB *host*, so the data side needs an OTG-style adapter to plug in a controller or stick, and it can't appear on a laptop. Loses wired Ethernet (Wi-Fi only for SSH). |
-| **B. Keep USB-C charge + USB-A + RJ45 (current case v3.8).** | Works with the 2B as-is: plug in any USB device, wired SSH. | Three ports on the case. |
+| **B. Keep USB-C charge + the Pi's own ports via the I/O plate (current, case v3.13).** | Works with the 2B as-is: plug in any USB device, wired SSH. | Three ports on the case. |
 
 **Recommendation:** **B for now.** Single-port USB-C only pays off on a Pi 4/5, where the Pi can
 act as a USB device (USB-MIDI or a drive on a laptop). Revisit if the Pi is swapped. See
@@ -134,13 +138,9 @@ matrix and the four encoders become a keyboard definition plus a keymap. The key
 keys as OTTO's desktop emulator ([emulator-keybinds.png](emulator-keybinds.png)). See
 [firmware/pico/](../firmware/pico).
 
-**Still open: how OTTO on the Pi reads those keys.** The emulator gets its keys from its desktop
-window, and the Pi build (`boards/pi2`) has no window and no input part yet.
-
-| Option | For | Against |
-|---|---|---|
-| **A. evdev controller in otto-pi.** A new `boards/parts/controller/evdev` reads the USB keyboard from `/dev/input` and reuses the emulator's key map. | QMK stays a plain keyboard. Any USB keyboard can drive OTTO on the Pi for testing. Small, self-contained C++ part. | New code in otto-pi. |
-| **B. QMK sends MIDI.** OTTO already takes MIDI in through the ALSA sequencer. | No new OTTO input code for notes. | MIDI only covers notes. The function keys and encoders need a custom mapping on both sides. |
-
-**Recommendation:** **A.** The evdev part fits next to the existing controller parts and keeps the
-QMK side trivial.
+**How OTTO on the Pi reads the keys: decided (option A, plus a serial link).** OTTO got an
+evdev input part, which is otto-pi PR #11 (`pi2/evdev-input`). Since case v3.13, the Pi's USB ports face
+out through the I/O plate, so the Pico talks to the Pi over UART (GP0/GP1 to header pins 10/8). It
+also still sends over USB. On the Pi, [`firmware/pi/beepboop-keys.py`](../firmware/pi) turns the
+UART frames into a virtual keyboard, so OTTO sees the same keys as from a plugged-in keyboard.
+Untested on hardware.

@@ -13,7 +13,8 @@ This unit is **DMTR-1**.
 | [`hardware/case/`](hardware/case) | 3D-printed enclosure: OpenSCAD sources, STLs, renders, print and assembly notes. |
 | [`hardware/wiring/`](hardware/wiring) | Key matrix (5x6, ROW2COL), encoder and Pico GPIO plan, `matrix.json` / `matrix.csv`. |
 | [`hardware/reference/`](hardware/reference) | Third-party board files (Adafruit PiTFT 2.2" rev B, CC BY-SA). |
-| [`firmware/pico/`](firmware/pico) | Pico firmware (QMK) for the key matrix and encoders (draft). |
+| [`firmware/pico/`](firmware/pico) | Pico firmware (QMK) for the key matrix and encoders. |
+| [`firmware/pi/`](firmware/pi) | Pi-side service that turns the Pico's serial key frames into a virtual keyboard. |
 | [`docs/`](docs) | Project docs: optimization plan, known issues, repo admin scripts. |
 
 ## Getting started
@@ -49,7 +50,7 @@ git add otto && git commit -m "otto: bump to <sha>"
 1. Desktop build: done
 2. Pi 2B build and audio through the JustBoom DAC: done
 3. Screen (PiTFT 2.2" on /dev/fb1): in progress
-4. Pico firmware: QMK draft in firmware/pico/qmk (not compiled yet)
+4. Pico firmware: QMK in firmware/pico/qmk (compiles, untested on hardware); Pi-side serial bridge in firmware/pi
 5. Case and docs: case v3.7 printing
 
 ## Credits and licence
