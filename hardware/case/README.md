@@ -131,6 +131,8 @@ Wiring:
 2. BMS **P+ / P-** is the pack output. It goes to the charger's battery terminals (BAT+ / BAT-), so the charger charges through the protection board.
 3. P+ -> pushbutton **C/NO** contacts -> buck **VIN**. P- -> buck **GND**. The charger stays on the pack side of the switch, so the unit charges with the switch off.
    - **LED ring:** LED+ to the buck's **5 V out**, LED- to **GND**. It lights whenever the unit is on. The ring is rated 3-6 V with its resistor built in, so add nothing. Check the switch's current rating covers about 1.5 A at 8.4 V; most 12 mm metal switches are rated 2-3 A DC.
+   - **For a later Pi 5** (about 3.5-4 A from the pack), don't run pack current through the switch. Wire the switch to the buck's **EN** pin instead, if the TPS565201 board exposes one, or have it drive a P-MOSFET high-side switch.
+   - **Fuse:** add an inline 3 A fuse (blade or polyfuse) on P+ right after the protection board.
 4. Buck **5 V out** -> GPIO 5 V (pins 2/4) + GND (pin 6), soldered at the DAC's breakout. Also take 5 V to the PAM8302. The Pico runs off its USB cable from the Pi.
 - Feeding 5 V through GPIO bypasses the Pi's polyfuse. The buck's own current limit and the BMS over-current trip are the protection.
 - Charging while playing works, but IP2326 boards top out around 15 W input, so the pack charges slowly while the synth runs.
