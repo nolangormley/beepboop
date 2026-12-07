@@ -58,17 +58,16 @@ speaker's tab positions against the cradle when it arrives (still a GUESS in the
 
 ## 4. Power parts to buy
 
-**Status:** Open
+**Status:** Mostly decided (case v3.11)
 
-| Part | Options | Notes |
+| Part | Choice | Still to check |
 |---|---|---|
-| 2S USB-C charger | IP2326-based board | The case has a cradle for it; confirm board size on arrival. |
-| 5 V / 5 A buck | **Pololu D36V50F5** (~$30, known-good, small, handles a later Pi 5) vs a cheap module (~$5, unknown ripple and real current rating) | A noisy buck can be heard on the audio output. |
-| Rocker switch | Panel rocker, size TBD | The case cutout is a GUESS until the part is chosen. |
-| Fuse | Inline blade or polyfuse on the pack output | Feeding 5 V in on the GPIO pins bypasses the Pi's own polyfuse. |
+| 2S USB-C charger | IP2326-based board | Board size on arrival (the case has a cradle for it). |
+| 5 V / 5 A buck | **TPS565201 board** (case v3.11; earlier plan was the Pololu D36V50F5) | Board size: the bay uses a 25.4 x 21.1 mm placeholder. Whether the board really delivers 5 A, if a Pi 5 is ever fitted. A noisy buck can be heard on the audio output, so listen for whine. |
+| Power switch | **12 mm metal latching pushbutton with LED ring** (3-6 V LED), 12.2 mm hole in the left wall | Its current rating. It switches the pack current: under 1 A for the Pi 2B, but about 4 A for a Pi 5. Body depth (26 mm assumed). Which supply the LED ring runs from (5 V after the buck fits its 3-6 V). |
+| Fuse | Open: inline blade or polyfuse on P+ | Feeding 5 V in on the GPIO pins bypasses the Pi's own polyfuse, so the BMS trip is the only protection today. |
 
-**Recommendation:** Pololu D36V50F5 for the buck (quiet, and no change needed for a Pi 5). Add a
-fuse on P+ before the switch. Choose the rocker before printing the shell so its cutout can be set.
+**Recommendation:** add a fuse (about 3 A for the Pi 2B) on P+ before the switch.
 
 ## 5. PiTFT buttons: desolder or keep clearance
 

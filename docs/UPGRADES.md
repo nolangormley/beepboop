@@ -21,9 +21,14 @@ the Pi and drop the new one in.
   - Add `usb_max_current_enable=1` to `config.txt`, because the Pi 5 can't detect a 5 A supply on
     the GPIO pins and otherwise limits its USB ports to 600 mA.
   - Check that the JustBoom overlay works on the Pi 5 before you commit to it (untested).
-- **Power:** the Pololu D36V50F5 buck is already a 5 V / 5 A part, so it covers a Pi 5. The weak
-  link is the small 2S protection board, which trips at roughly 3-5 A. A Pi 5 under load pulls about
-  4 A or more from the pack, so swap in a 2S protection board rated 8-10 A at the same time.
+- **Power:** the 5 V buck is a TPS565201 board. The chip is rated 5 A, but check that the board
+  you have (inductor, traces) really delivers 5 A before relying on it for a Pi 5. Two other parts
+  limit current too:
+  - The small 2S protection board trips at roughly 3-5 A. A Pi 5 under load pulls about 4 A or more
+    from the pack, so swap in a 2S protection board rated 8-10 A.
+  - The 12 mm LED pushbutton switches the whole pack current. Small pushbuttons like this are often
+    rated only 2-3 A, which is plenty for a Pi 2B (under 1 A from the pack) but not for a Pi 5. Check
+    its rating, or have it switch a MOSFET or the buck's enable pin instead.
 - **Software:** the current build is 32-bit (armhf), cross-compiled; see
   [otto/BUILD.md](https://github.com/nolangormley/otto-pi/blob/pi2/cross-build/BUILD.md). It runs on
   any Pi with a 32-bit OS. For a 64-bit OS, build natively on the Pi 4/5 (it's fast enough) or add
@@ -40,7 +45,8 @@ the Pi and drop the new one in.
 ## 2. Battery care
 
 The pack is two Samsung 35E 18650 cells in series (2S, about 25 Wh) in a cradle salvaged from a
-headlamp, charged over USB-C by an IP2326 2S charger. Expect roughly 5-6 hours on the Pi 2B.
+headlamp, charged over USB-C by an IP2326 2S charger. A 12 mm latching pushbutton with an LED
+ring is the power switch; the charger sits on the pack side, so it charges with the switch off. Expect roughly 5-6 hours on the Pi 2B.
 
 The 2S protection board guards against over-charge, over-discharge and shorts, but it does **not
 balance** the cells. Over many cycles the two cells drift apart. Every few months, or whenever the

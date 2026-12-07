@@ -135,9 +135,9 @@ chg_x0  = wall + 0.5;  chg_y0 = batt_y0 + batt_holder[1] + 2.0;         // USB-C
 buck_x0 = chg_x0 + chg_pcb[0] + mod_gap;  buck_y0 = chg_y0;
 adc_x0  = chg_x0 + chg_pcb[0] + buck_pcb[0] + 2 * mod_gap + 2;   // floor bay right of the buck, left of the Pico
 adc_y0  = chg_y0;
-bms_rot = [bms_pcb[1], bms_pcb[0], bms_pcb[2]];   // strip turned to run front-to-back
-bms_x0  = batt_x0 - mod_gap - bms_rot[0];   // beside the holder, next to its terminals
-bms_y0  = batt_y0 + (batt_holder[1] - bms_rot[1]) / 2;
+bms_rot = bms_pcb;                          // strip runs left-right, behind the charger and buck
+bms_x0  = chg_x0;                            // (moved from beside the holder to make room for the 12 mm pushbutton body)
+bms_y0  = max(chg_y0 + chg_pcb[1], buck_y0 + buck_pcb[1]) + mod_gap;
 // [x0, y0, pcb, parts_h, name]  all sit on cradle posts chg_standoff above the floor
 power_mods = [[chg_x0, chg_y0, chg_pcb, chg_parts_h, "charger"],
               [buck_x0, buck_y0, buck_pcb, buck_parts_h, "buck"],
@@ -286,12 +286,15 @@ for (m = power_mods) {
     assert(m[0] + m[2][0] < pico_x0 - 2 || m[1] > pico_y0 + pico_pcb[1] + 2 || m[1] + m[2][1] < pico_y0 - 2, str(m[4], " hits Pico"));
     assert(m[0] + m[2][0] < amp_x0 - 2 || m[0] > amp_x0 + amp_pcb[0] + 2 || m[1] + m[2][1] < amp_y0 - 2 || m[1] > amp_y0 + amp_pcb[1] + 2, str(m[4], " hits amp"));
     assert(m[1] + m[2][1] + 2 <= D - wall, str(m[4], " runs into the back wall"));
-    assert(m[1] + m[2][1] < scr_y0 - 2 || m[0] > scr_x0 + pitft_pcb[0] + 2 || m[0] + m[2][0] < scr_x0 - 2, str(m[4], " under the screen"));
+    assert(m[1] + m[2][1] < scr_y0 - 2 || m[0] > scr_x0 + pitft_pcb[0] + 2 || m[0] + m[2][0] < scr_x0 - 2
+           || floor_top + chg_standoff + m[2][2] + m[3] + 1 <= hdr_z0, str(m[4], " under the screen"));
     assert(m[0] > wall + pwr_switch_depth + 2 || m[1] > pwr_sw[0] + pwr_switch_cut[0] / 2 + 2 || m[1] + m[2][1] < pwr_sw[0] - pwr_switch_cut[0] / 2 - 2, str(m[4], " hits the power switch"));
     for (b = bosses) assert(!(b[0] > m[0] - 6 && b[0] < m[0] + m[2][0] + 6 && b[1] > m[1] - 6 && b[1] < m[1] + m[2][1] + 6), str("case boss hits ", m[4]));
 }
 for (b = bosses) assert(abs(b[1] - pwr_sw[0]) > pwr_switch_cut[0] / 2 + case_boss_d / 2 || b[0] > 20, "case boss hits power switch");
 assert(pwr_sw[1] + pwr_switch_cut[1] / 2 + 1 <= switch_bottom_z, "power switch hits key switches");
+assert(wall + pwr_switch_depth + 1 <= batt_x0, "power switch body hits the battery cradle");
+assert(pwr_sw[1] - pwr_switch_cut[1] / 2 >= floor_top + 0.5, "power switch body hits the floor");
 assert(abs(pwr_sw[0] - (chg_y0 + chg_pcb[1] / 2)) > (pwr_switch_cut[0] + chg_usbc_cut[0]) / 2 + 2, "power switch and USB-C overlap");
 for (b = bosses) for (k = keys)
     assert(max(abs(b[0] - k[0]), abs(b[1] - k[1])) > mx_relief / 2 + case_boss_d / 2 - 0.01,
@@ -364,7 +367,7 @@ module shell() {
         // --- left wall: USB-C charge port + power switch
         translate([-1, chg_y0 + chg_pcb[1] / 2 - chg_usbc_cut[0] / 2, chg_usbc_z - chg_usbc_cut[1] / 2])
             rotate([90, 0, 90]) linear_extrude(wall + 2) offset(2) offset(-2) square(chg_usbc_cut);
-        translate([-1, pwr_sw[0] - pwr_switch_cut[0] / 2, pwr_sw[1] - pwr_switch_cut[1] / 2]) cube([wall + 2, pwr_switch_cut[0], pwr_switch_cut[1]]);
+        translate([-1, pwr_sw[0], pwr_sw[1]]) rotate([0, 90, 0]) cylinder(d = pwr_switch_hole, h = wall + 2, $fn = 64);
         // --- encoders
         for (e = enc_pos) {
             translate([e[0], e[1], panel_under - 1]) cylinder(d = enc_hole, h = panel_t + 2);
@@ -546,7 +549,7 @@ module internals() {
     color("purple", 0.5) translate([adc_x0, adc_y0, floor_top + chg_standoff]) cube(adc_pcb);
     for (j = panel_jacks) color("gold") translate([j[0], D - wall, j[2]]) rotate([90, 0, 0]) cylinder(d = j[1][1], h = j[1][2]);
     for (p = pm_ports) color("silver") translate([W - wall - 30, p[0] - p[2] / 2, p[1] - p[3] / 2]) cube([30, p[2], p[3]]);
-    color("orange") translate([wall, pwr_sw[0] - pwr_switch_cut[0] / 2, pwr_sw[1] - pwr_switch_cut[1] / 2]) cube([pwr_switch_depth, pwr_switch_cut[0], pwr_switch_cut[1]]);
+    color("orange") translate([wall, pwr_sw[0], pwr_sw[1]]) rotate([0, 90, 0]) cylinder(d = pwr_switch_cut[0], h = pwr_switch_depth);
 }
 
 // one internals group at a time, for the web viewer export
@@ -567,7 +570,7 @@ module internals_part(i) {
     if (i == 12) translate([adc_x0, adc_y0, floor_top + chg_standoff]) cube(adc_pcb);
     if (i == 13) for (j = panel_jacks) translate([j[0], D - wall, j[2]]) rotate([90, 0, 0]) cylinder(d = j[1][1], h = j[1][2]);
     if (i == 14) for (p = pm_ports) translate([W - wall - 30, p[0] - p[2] / 2, p[1] - p[3] / 2]) cube([30, p[2], p[3]]);
-    if (i == 15) translate([wall, pwr_sw[0] - pwr_switch_cut[0] / 2, pwr_sw[1] - pwr_switch_cut[1] / 2]) cube([pwr_switch_depth, pwr_switch_cut[0], pwr_switch_cut[1]]);
+    if (i == 15) translate([wall, pwr_sw[0], pwr_sw[1]]) rotate([0, 90, 0]) cylinder(d = pwr_switch_cut[0], h = pwr_switch_depth);
 }
 
 module assembly(explode = 0) {
@@ -592,7 +595,7 @@ else if (part == "power") {   // floor + power parts only, for checking the bays
     color("green") translate([buck_x0, buck_y0, floor_top + chg_standoff]) buck();
     color("steelblue") translate([bms_x0, bms_y0, floor_top + chg_standoff]) cube(bms_rot);
     color("purple") translate([adc_x0, adc_y0, floor_top + chg_standoff]) cube(adc_pcb);
-    color("orange") translate([wall, pwr_sw[0] - pwr_switch_cut[0] / 2, pwr_sw[1] - pwr_switch_cut[1] / 2]) cube([pwr_switch_depth, pwr_switch_cut[0], pwr_switch_cut[1]]);
+    color("orange") translate([wall, pwr_sw[0], pwr_sw[1]]) rotate([0, 90, 0]) cylinder(d = pwr_switch_cut[0], h = pwr_switch_depth);
 }
 else if (part == "jack_plug") jack_plug(hp_jack[0]);      // blanking plug, 3.5 mm input
 else if (part == "jack_plug_14") jack_plug(trs_jack[0]);  // blanking plug, 1/4" input

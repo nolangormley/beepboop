@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.11 (Dec 6):** the power switch is now a 12 mm latching pushbutton with an LED ring, in a round 12.2 mm hole. The protection board moved behind the charger to make room for its body. The buck is a TPS565201 board (size TBD).
+
 **v3.10 (Dec 6):** four audio jacks on the back: 3.5 mm in, 3.5 mm headphones, 1/4" in and 1/4" line out, each with an engraved label. To make room, the RJ45 and USB-A extension sockets moved to the right wall, in front of the Pi. That also fixes a near-collision between the RJ45 body and the PiTFT's GPIO header. Interactive 3D viewer: `viewer/index.html` (needs to be served over http, since it fetches the STLs).
 
 **v3.9 (Dec 6):** a future-ready audio input: a 3.5 mm IN jack hole on the back wall with a printed blanking plug, and an ADC bay on the floor. See **Audio input**.
@@ -118,16 +120,17 @@ Pack: **2x Samsung INR18650-35E in series** (2S, 7.2 V nominal, 8.4 V full, 3500
 Layout (floor, under the keyboard, see `renders/power_bays.png`):
 - **2x 18650 cradle** front-left: the cradle salvaged from a headlamp, 78.1 x 40 x 20 mm, with its original board discarded. It sits in corner locating rims and is held by 4 M2 countersunk screws from below, with nuts in the cradle's counterbored holes. Hole layout (`batt_holes`): two holes 13.35 mm from the negative (spring) end, 32 mm apart; the far holes are 50 mm and 40 mm on from those. Coupon-tested (Dec 6): the 50 mm row is at the front (y 4) and the 40 mm row at the back.
 - Rewire the cradle to **series** even if it came wired in parallel: remove any link joining both positives or both negatives, and run one wire from the + of cell 1 to the - of cell 2. That junction is the BMS **BM** tap.
-- **2S protection board** (~40 x 7 mm strip, B+ / BM / B- / P+ / P-) in a cradle just left of the holder, next to its terminals.
+- **2S protection board** (~40 x 7 mm strip, B+ / BM / B- / P+ / P-) in a cradle behind the charger and buck (moved there in v3.11).
 - **2S USB-C charger** (IP2326-type) against the left wall, behind the holder. Its USB-C port comes out the left wall.
-- **5 V / 5 A buck** (Pololu D36V50F5, 25.4 x 21.1 mm) right of the charger.
-- **Power switch**: a mini rocker (KCD11-type, 9 x 13 mm snap-in) in the left wall, in front of the USB-C port.
+- **5 V buck** (TPS565201 board; size TBD, the bay uses a 25.4 x 21.1 mm placeholder) right of the charger.
+- **Power switch**: a 12 mm metal latching pushbutton with an LED ring (3-6 V), in a 12.2 mm round hole in the left wall, in front of the USB-C port. The thread measures 11.8 mm, and the 2.5 mm wall leaves plenty of thread for the nut. The body gets 26 mm of depth behind the wall (GUESS).
 - The three boards sit in corner-post cradles (PCB resting 3 mm above the floor) rather than on screws, so the exact hole positions don't matter. Press them in and add a dab of hot glue.
 
 Wiring:
 1. Cells in series in the holder. Holder - -> BMS **B-**, the cell-to-cell link -> **BM**, holder + -> **B+**.
 2. BMS **P+ / P-** is the pack output. It goes to the charger's battery terminals (BAT+ / BAT-), so the charger charges through the protection board.
-3. P+ -> **rocker** -> buck **VIN**. P- -> buck **GND**. The charger stays on the pack side of the switch, so the unit charges with the switch off.
+3. P+ -> pushbutton **C/NO** contacts -> buck **VIN**. P- -> buck **GND**. The charger stays on the pack side of the switch, so the unit charges with the switch off.
+   - **LED ring:** LED+ to the buck's **5 V out**, LED- to **GND**. It lights whenever the unit is on. The ring is rated 3-6 V with its resistor built in, so add nothing. Check the switch's current rating covers about 1.5 A at 8.4 V; most 12 mm metal switches are rated 2-3 A DC.
 4. Buck **5 V out** -> GPIO 5 V (pins 2/4) + GND (pin 6), soldered at the DAC's breakout. Also take 5 V to the PAM8302. The Pico runs off its USB cable from the Pi.
 - Feeding 5 V through GPIO bypasses the Pi's polyfuse. The buck's own current limit and the BMS over-current trip are the protection.
 - Charging while playing works, but IP2326 boards top out around 15 W input, so the pack charges slowly while the synth runs.
@@ -157,7 +160,7 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 - **Pi 4:** the same 11 mm standoffs work. It runs warm under a HAT, so a stick-on heatsink is worth adding (it clears; there's about 10 mm above the DAC).
 - **Pi 5:**
   - Fit the official Active Cooler (about 9 mm, GUESS) and replace the DAC standoffs with **17 mm M2.5 standoffs plus a 40-pin booster/extension header**. That still leaves 4.7 mm under the panel. Set `pi_model = "5"` to re-check.
-  - **Power:** a Pi 5 wants 5 V / 5 A. Fed through GPIO, set `usb_max_current_enable=1` in config.txt, or the USB ports are limited to 600 mA. The v3.7 2S pack and 5 V / 5 A buck already cover this, so no power changes are needed.
+  - **Power:** a Pi 5 wants 5 V / 5 A. Fed through GPIO, set `usb_max_current_enable=1` in config.txt, or the USB ports are limited to 600 mA. The 2S pack covers this. Check that the TPS565201 board is rated for 5 A before relying on it for a Pi 5.
   - **Software:** check the JustBoom overlay on Pi 5. I2S DAC overlays generally work on the Pi 5, but confirm before committing.
 - **HDMI (optional):** the screen is the main display, and SSH over the Ethernet extension covers development. For a monitor, `hdmi_back` cuts a back-wall hole that lines up with the Pi's own HDMI:
   - `"pi23"`: full-size HDMI, for the 2B/3
@@ -190,8 +193,8 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 | M2 x 6 countersunk | 9 (switch plate) |
 | M2 x 5 | 10 (Pico, screen, speaker) |
 | 2.5 mm zip ties | 4 |
-| Mini rocker switch (KCD11, 9 x 13 cut-out) | 1 |
-| 2x Samsung 35E 18650, 2S protection board, IP2326 2S USB-C charger, Pololu D36V50F5 | 1 set |
+| 12 mm metal latching pushbutton, LED ring 3-6 V (12.2 mm hole) | 1 |
+| 2x Samsung 35E 18650, 2S protection board, IP2326 2S USB-C charger, TPS565201 5 V buck board | 1 set |
 | 0.5 in bumper feet | 4 |
 
 ## Guesses (all `// GUESS` in params.scad; measure, edit, re-render)
@@ -200,7 +203,7 @@ Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB
 1. **Speaker tabs**: hole pitch 38 mm, on the 31 mm sides, tab 3 mm below the face.
 2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon.
 3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
-4. **Rocker switch** cut-out size and depth.
+4. **Power switch** body depth behind the wall (26 mm assumed) and the TPS565201 board size.
 5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 19 mm x 32 mm body, real Switchcraft 12B-type is about 17.5 mm; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
 6. **PAM8302** size, **KY-040 encoder offset on its board** (9.5 mm from the front end), the DAC's remaining part height once its jacks are off (4 mm), and the panel-mount RJ45/USB cut-outs.
 

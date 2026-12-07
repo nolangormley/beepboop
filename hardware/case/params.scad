@@ -206,19 +206,21 @@ batt_holes    = [[13.35, 4.0], [13.35, 36.0], [13.35 + 50.0, 4.0], [13.35 + 40.0
 batt_screw_clear = 2.4;               // M2 (or #2 self-tapper) up from below; nut in the cradle's counterbore // GUESS
 batt_rim_h    = 2.0;
 // 2S pack (Dec 6): 2x Samsung INR18650-35E in series, 2S protection board,
-// 2S USB-C charger (IP2326-type), 5 V / 5 A buck (Pololu D36V50F5 size).
+// 2S USB-C charger (IP2326), 5 V buck (TPS565201 board).
 // The boards sit in snug corner-post cradles (no screw holes needed); a dab of hot glue holds them.
 chg_pcb       = [25.0, 18.0, 1.2];    // IP2326 2S USB-C charger, USB-C on a short edge // GUESS
 chg_parts_h   = 5.0;                  // USB-C receptacle is the tallest part          // GUESS
 chg_standoff  = 3.0;                  // cradle post height under the PCB
-buck_pcb      = [25.4, 21.1, 1.6];    // Pololu D36V50F5 (pololu.com dimension drawing)
+buck_pcb      = [25.4, 21.1, 1.6];    // TPS565201 5 V buck board (size TBD; Pololu D36V50F5 outline kept as placeholder) // GUESS
 buck_parts_h  = 9.0;                  // inductor + terminal holes                     // GUESS
 bms_pcb       = [40.0, 7.0, 1.2];     // 2S protection strip (B+ BM B- P+ P-), ~40x7 // GUESS
 bms_parts_h   = 2.5;                                                                     // GUESS
 mod_gap       = 4.0;                  // gap between module cradles (wire room)
 chg_usbc_cut  = [12.5, 7.0];          // room for a plug overmold
-pwr_switch_cut= [9.0, 13.0];          // mini rocker (KCD11-type) snap-in, y x z // GUESS
-pwr_switch_depth = 15.0;              // body behind the wall           // GUESS
+// power switch: 12 mm metal latching pushbutton with LED ring (3-6 V), thread measured 11.8 mm
+pwr_switch_hole = 12.2;               // round hole for the 11.8 mm thread
+pwr_switch_cut= [14.0, 14.0];         // body/terminal clearance behind the wall, y x z (square bound) // GUESS
+pwr_switch_depth = 26.0;              // body + terminals behind the wall                              // GUESS
 
 // ---------- fasteners (metric, <= 4 mm) ----------
 m2_insert_hole = 3.2;  m2_insert_depth = 4.0;  m2_clear = 2.4;
