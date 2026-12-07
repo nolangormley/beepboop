@@ -11,9 +11,9 @@ This unit is **DMTR-1**.
 |---|---|
 | [`otto/`](otto) | OTTO, as a git submodule of [nolangormley/otto-pi](https://github.com/nolangormley/otto-pi). All synth/UI code, the Pi 2B cross-build and its `BUILD.md` live there. |
 | [`hardware/case/`](hardware/case) | 3D-printed enclosure: OpenSCAD sources, STLs, renders, print and assembly notes. |
-| [`hardware/wiring/`](hardware/wiring) | Key matrix (5x6, COL2ROW), encoder and Pico GPIO plan, `matrix.json` / `matrix.csv`. |
+| [`hardware/wiring/`](hardware/wiring) | Key matrix (5x6, ROW2COL), encoder and Pico GPIO plan, `matrix.json` / `matrix.csv`. |
 | [`hardware/reference/`](hardware/reference) | Third-party board files (Adafruit PiTFT 2.2" rev B, CC BY-SA). |
-| [`firmware/pico/`](firmware/pico) | Pico firmware for the key matrix and encoders (not started). |
+| [`firmware/pico/`](firmware/pico) | Pico firmware (QMK) for the key matrix and encoders (draft). |
 | [`docs/`](docs) | Project docs: optimization plan, known issues, repo admin scripts. |
 
 ## Getting started
@@ -49,7 +49,7 @@ git add otto && git commit -m "otto: bump to <sha>"
 1. Desktop build: done
 2. Pi 2B build and audio through the JustBoom DAC: done
 3. Screen (PiTFT 2.2" on /dev/fb1): in progress
-4. Pico firmware: not started
+4. Pico firmware: QMK draft in firmware/pico/qmk (not compiled yet)
 5. Case and docs: case v3.7 printing
 
 ## Credits and licence

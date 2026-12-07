@@ -1,0 +1,245 @@
+# BEEPBOOP case v3 (OP-1-style layout)
+
+BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
+
+**v3.11 (Dec 6):** the power switch is now a 12 mm latching pushbutton with an LED ring, in a round 12.2 mm hole. The protection board moved behind the charger to make room for its body. The buck is a TPS565201 board (size TBD).
+
+**v3.10 (Dec 6):** four audio jacks on the back: 3.5 mm in, 3.5 mm headphones, 1/4" in and 1/4" line out, each with an engraved label. To make room, the RJ45 and USB-A extension sockets moved to the right wall, in front of the Pi. That also fixes a near-collision between the RJ45 body and the PiTFT's GPIO header. Interactive 3D viewer: `viewer/index.html` (needs to be served over http, since it fetches the STLs).
+
+**v3.9 (Dec 6):** a future-ready audio input: a 3.5 mm IN jack hole on the back wall with a printed blanking plug, and an ADC bay on the floor. See **Audio input**.
+
+**v3.8 (Dec 6):** the floor is fitted to the salvaged headlamp 18650 cradle (78.1 x 40 x 20, 4 screw holes).
+
+**v3.7 (Dec 6):** battery power is now 2S: two Samsung 35E cells in series, a 2S protection board, a 2S USB-C charger and a 5 V / 5 A buck, each in its own floor cradle. See **Battery power**.
+
+**v3.6 (Dec 6):** BEEPBOOP and DMTR-1 sit on one shared baseline. The top panel has engraved segment-style lettering: **BEEPBOOP** centred over the encoders and **DMTR-1** above the screen's top-left corner. See **Lettering** below.
+
+**v3.3 (Dec 6):** the Pi is now swappable. Every external port is a panel-mount extension, and the Pi stack sits on standard M2.5 HAT standoffs. See **Swapping the Pi** below.
+
+**v3.1 (Dec 6):** uses caliper-measured values: PiTFT glass 4.09 mm, Pi-to-DAC 12.76 mm, RCA 12.88 mm. The DAC's RCAs and 3.5 mm jack are desoldered, and both outputs move to panel jacks on the back: a 1/4" TRS line out and a switched 3.5 mm headphone jack that mutes the speaker. `audio_out = "rca"` rebuilds the stock-jack version (`stl/shell_rca_variant.stl`).
+
+v3 adds a **removable switch plate**, a **speaker + amp**, and **battery power**. A test-fit strip is in `testfit/` for printing before anything else.
+
+## Parts (all fit the SV08 bed, no splitting)
+| Part | File | Size | Print |
+|---|---|---|---|
+| Test-fit strip | `testfit/testfit_strip.stl` | 6.8 x 2.7 in | **Print first.** Face-down, no supports, ~30-40 min |
+| Top shell | `stl/shell.stl` | 10.5 x 5.25 x 1.4 in | Already flipped panel-down, no supports (panel-jack version) |
+| Switch plate | `stl/switch_plate.stl` | 9.9 x 2.5 x 0.12 in | Already flipped top-down, no supports |
+| Floor plate | `stl/floor.stl` | 10.5 x 5.25 x 0.1 in | Flat, standoffs up |
+| Input blanking plugs | `stl/input_blanking_plug.stl`, `stl/input_blanking_plug_quarter.stl` | 10 / 13.5 mm dia | Flange-down, no supports. Plug the unused IN holes |
+| Battery cradle coupon | `stl/batt_coupon.stl` | 86 x 48 x 0.8 mm | Flat. Checks the cradle's hole pattern before the floor print |
+| Button caps (optional) | `stl/button_plungers_optional.stl` | | Only if `pitft_buttons = true` |
+
+Overall size: **10.5 x 5.25 x 1.5 in** (266.7 x 133.4 x 38.1 mm).
+
+## Layout (top view)
+- Top band, left to right: speaker grille, 2.2" PiTFT window, 4 EC11 encoders at 0.85 in pitch, vent slots over the Pi.
+- Lower area: a removable switch plate with 30 MX keys (5x6 matrix): a 2x3 block on the left, a two-row keyboard (10 + 7 staggered), and a function row of 7.
+
+## Lettering
+- Engraved 0.6 mm into the top panel, 14-segment style (`segfont.scad`). The shell prints panel-down, so the letters are open recesses on the bed face: no supports and no bridging.
+- BEEPBOOP: 8 mm tall, about 51 mm wide, centred over the four encoders.
+- DMTR-1: 5.5 mm tall, left-aligned with the screen window, 2 mm above it.
+- Both names share one baseline (2 mm above the window), so they read as one line across the panel.
+- Colour: paint-fill the recesses (orange like the sketch, e.g. acrylic or a paint pen) and wipe the face with a damp cloth or a light sand. Or pause the print after layer 3 (0.6 mm at 0.2 mm layers) and swap filament for a two-colour inlay.
+- To change the text: `logo_main` and `logo_unit` in `params.scad`. The font only has the letters it needs (A B C D E M O P R T, 0-3, "-" and space); add more to `SEG_FONT` in `segfont.scad`. Asserts check that both names stay clear of the screen window, the vents and the back wall.
+- Setting `logo_unit = ""` drops the personalisation for other builds.
+
+## Encoders (EC11 on KY-040 boards, D-shaft)
+- **Panel:** a 7.3 mm hole for the M7 bushing, with the top thinned to 1.6 mm around it so the nut gets thread. A blind slot underneath, pointing to the back wall, takes the anti-rotation tab. It stops 0.4 mm short of the top surface, so nothing shows. Turn each encoder so its tab points to the back.
+- **KY-040 boards:** they hang under the panel with the long side running toward the back wall and the header at the back end. The 0.85 in pitch clears the 19 mm board width.
+  - There's about 2 mm between the header and the back wall, so **solder the wires straight to the header pins**; dupont plugs won't fit.
+  - The board's M3 hole isn't used, because the panel nut holds everything.
+  - Board bottom to the Pi's USB plugs: 2.15 mm.
+- **For the brass knobs:**
+  - **Spacing:** 0.85 in (21.6 mm) centre to centre. Keep knobs **0.75 in (19 mm) or less** in diameter to leave a finger gap; 0.70 in matches the renders.
+  - **Shaft:** 6 mm D-shaft, flat at about 4.5 mm across. Measure yours, because some are 4.5 and some 5.0.
+  - **Shaft above the panel top:** shaft length from the mounting face minus 1.6 mm. That's 18.4 mm for a 20 mm shaft, or 13.4 mm for a 15 mm shaft.
+  - **Bushing and nut:** the bushing sits about 5 mm above the panel. The M7 nut plus washer is about 2.5 mm thick and 11 mm across the corners.
+  - **Knob underside:** give it a recess of at least 12 mm diameter x 3 mm deep so it rides over the nut, or set the knob bottom 3 mm above the panel.
+  - **Bore depth:** about 10 mm, or a little less than the shaft above the nut. A set screw (M3) or a tight D-bore both work.
+- The encoder push switches (SW pin) work as well, so each knob can also be pressed.
+
+## Key matrix wiring
+See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams of the solder side and the top, diode direction (1N4148, ROW2COL), the Pico GPIO plan, and `matrix.csv` / `matrix.json` for the firmware.
+
+## Removable switch plate
+- 3 mm thick, with 1.5 mm skin at each 14 mm cut-out and an underside relief, so MX switches click in properly.
+- It loads from the **top** and sits flush with the panel on 9 pads under the panel edge, held by **9 M2 x 6 countersunk screws** into M2 heat-set inserts in the pads.
+- Workflow: click the switches into the plate, hand-wire the matrix and solder it to the Pico on the bench, then lower the whole thing into the case and screw it down. The Pico sits on the floor, so its wires just need enough slack. You never have to open the bottom to service the keys.
+- The back pads sit between the keys and between the PiTFT's tact switches. An assert checks this.
+
+## Speaker and amp
+- **Speaker** (28.2 x 31 x 15.3 mm sealed box): top-left, under a hex grille, in a cradle on the panel underside with 2 M2 screws through its tabs.
+  - I moved it from the right to the left because there's no room above the Pi + DAC stack: a 15.3 mm box needs 15.3 mm, and there's only about 13 mm over the HAT and 11 mm over the Pi's USB end. On the right the grille stays as a vent over the Pi. Top-left is also where the OP-1 has its speaker.
+- **PAM8302** amp: on the floor directly under the speaker, located by 4 corner posts plus a square of foam tape.
+- Amp input: fed through the headphone jack's switch contacts (see Audio below), so plugging in headphones mutes the speaker.
+
+## Audio (RCAs and on-board 3.5 mm jack desoldered)
+Back wall, left to right as seen from the front (engraved labels in brackets):
+| x (mm) | Jack | Height | Why there |
+|---|---|---|---|
+| 24 | 3.5 mm line in [IN] | low (12 mm) | behind the speaker; low so it clears the magnet |
+| 72 | 3.5 mm headphones, switched [HP] | low (12 mm) | under the screen; low so it clears the PiTFT's GPIO header |
+| 108 | 1/4" TRS line in [IN] | 14 mm | just right of the header |
+| 121.5 | back case boss (7 mm, slimmer than the others) | | |
+| 135 | 1/4" TRS line out [OUT] | 14 mm | last spot before the Pi's USB/Ethernet plug zone |
+
+The **RJ45 and USB-A extension sockets** are on the **right wall**, in front of the Pi (y 20 and 47 mm). There wasn't room for all four jacks on the back with them there.
+
+| Jack | Lug | Wire to |
+|---|---|---|
+| 1/4" TRS (line out) | Tip | DAC line out L (left RCA pad, centre pin) |
+| | Ring | DAC line out R (right RCA pad, centre pin) |
+| | Sleeve | DAC GND (RCA shell pad) |
+| 3.5 mm switched (headphones) | Tip / Ring / Sleeve | the pads of the DAC's removed headphone jack: L / R / GND, the amplified output |
+| | Tip-NC, Ring-NC | each through a 10 k resistor into PAM8302 A+ |
+| PAM8302 | A- | GND |
+
+With nothing plugged in, the NC contacts pass the headphone signal to the amp and the speaker plays. A plug lifts the NC contacts and the speaker goes quiet. The headphone volume then also controls the speaker, and the PAM8302's trim pot sets the maximum.
+
+- A "balanced" 1/4" here is just unbalanced stereo on TRS, which is what most mixers and amps expect from a synth. Use a TRS-to-dual-TS cable for gear with separate L/R inputs.
+- Check the JustBoom pinout before soldering: confirm with a meter which pads of the removed 3.5 mm jack are L, R and GND.
+- Jack parts assumed: open-frame 1/4" stereo jack on a 3/8" hole (Switchcraft 12B / Neutrik NMJ style), and a panel-mount 3.5 mm stereo jack with NC switch contacts on tip and ring on a 6 mm hole. Both are GUESS sizes.
+
+## Audio input (future-ready, unpopulated)
+The case is ready for line input, though nothing is installed yet.
+- **Jacks:** 3.5 mm IN and 1/4" IN on the back wall (table above). Wire the 3.5 mm jack through the 1/4" jack's switch contacts, so a 1/4" plug takes over when both are plugged in. Both then feed one stereo input.
+- **Blanking plugs:** `stl/input_blanking_plug.stl` (3.5 mm) and `stl/input_blanking_plug_quarter.stl` (1/4") push-fit the unused holes. Each has a flange and a split shank that snaps through the wall. Print them flange-down.
+- **ADC bay:** a 32 x 22 mm corner-post cradle on the floor, between the buck and the Pico (`adc_pcb`, GUESS). It fits a small USB audio interface board or a PCM1808-type I2S ADC breakout.
+
+How to populate it later:
+1. **USB audio interface (recommended).** Strip a small stereo line-in USB interface down to its board and put it in the bay. Wire the IN jacks to its line input. Run a short right-angle USB cable along the back wall (the same route as the screen wires) to a Pi USB port. It shows up as a second ALSA card, so no device-tree changes are needed. Avoid mono "mic in" dongles.
+2. **PCM1808 I2S ADC (experimental).** It can share the I2S bus with the DAC (BCLK GPIO18, LRCLK GPIO19, ADC data into GPIO20). But it needs its own master clock and a combined DAC+ADC overlay, and clocking it alongside the JustBoom is fiddly. Only worth it if USB latency is a problem.
+- Either way, the software has to be set up to use the input (for sampling or looping). That's separate from the case.
+
+## Battery power (2S, v3.7)
+Pack: **2x Samsung INR18650-35E in series** (2S, 7.2 V nominal, 8.4 V full, 3500 mAh, about 25 Wh). Check both cells read within 0.05 V of each other before wiring them in series. Charge them to the same level first if they don't.
+
+Layout (floor, under the keyboard, see `renders/power_bays.png`):
+- **2x 18650 cradle** front-left: the cradle salvaged from a headlamp, 78.1 x 40 x 20 mm, with its original board discarded. It sits in corner locating rims and is held by 4 M2 countersunk screws from below, with nuts in the cradle's counterbored holes. Hole layout (`batt_holes`): two holes 13.35 mm from the negative (spring) end, 32 mm apart; the far holes are 50 mm and 40 mm on from those. Coupon-tested (Dec 6): the 50 mm row is at the front (y 4) and the 40 mm row at the back.
+- Rewire the cradle to **series** even if it came wired in parallel: remove any link joining both positives or both negatives, and run one wire from the + of cell 1 to the - of cell 2. That junction is the BMS **BM** tap.
+- **2S protection board** (~40 x 7 mm strip, B+ / BM / B- / P+ / P-) in a cradle behind the charger and buck (moved there in v3.11).
+- **2S USB-C charger** (IP2326-type) against the left wall, behind the holder. Its USB-C port comes out the left wall.
+- **5 V buck** (TPS565201 board; size TBD, the bay uses a 25.4 x 21.1 mm placeholder) right of the charger.
+- **Power switch**: a 12 mm metal latching pushbutton with an LED ring (3-6 V), in a 12.2 mm round hole in the left wall, in front of the USB-C port. The thread measures 11.8 mm, and the 2.5 mm wall leaves plenty of thread for the nut. The body gets 26 mm of depth behind the wall (GUESS).
+- The three boards sit in corner-post cradles (PCB resting 3 mm above the floor) rather than on screws, so the exact hole positions don't matter. Press them in and add a dab of hot glue.
+
+Wiring:
+1. Cells in series in the holder. Holder - -> BMS **B-**, the cell-to-cell link -> **BM**, holder + -> **B+**.
+2. BMS **P+ / P-** is the pack output. It goes to the charger's battery terminals (BAT+ / BAT-), so the charger charges through the protection board.
+3. P+ -> pushbutton **C/NO** contacts -> buck **VIN**. P- -> buck **GND**. The charger stays on the pack side of the switch, so the unit charges with the switch off.
+   - **LED ring:** LED+ to the buck's **5 V out**, LED- to **GND**. It lights whenever the unit is on. The ring is rated 3-6 V with its resistor built in, so add nothing. Check the switch's current rating covers about 1.5 A at 8.4 V; most 12 mm metal switches are rated 2-3 A DC.
+   - **For a later Pi 5** (about 3.5-4 A from the pack), don't run pack current through the switch. Wire the switch to the buck's **EN** pin instead, if the TPS565201 board exposes one, or have it drive a P-MOSFET high-side switch.
+   - **Fuse:** add an inline 3 A fuse (blade or polyfuse) on P+ right after the protection board.
+4. Buck **5 V out** -> GPIO 5 V (pins 2/4) + GND (pin 6), soldered at the DAC's breakout. Also take 5 V to the PAM8302. The Pico runs off its USB cable from the Pi.
+- Feeding 5 V through GPIO bypasses the Pi's polyfuse. The buck's own current limit and the BMS over-current trip are the protection.
+- Charging while playing works, but IP2326 boards top out around 15 W input, so the pack charges slowly while the synth runs.
+- The external micro-USB power cut-out on the back stays for bench use. Don't connect both supplies at once.
+- Runtime: about 25 Wh. A Pi 2B rig draws about 4 W, which gives roughly 5-6 h. The same pack and buck also cover a later Pi 5 (5 V / 5 A).
+
+## Swapping the Pi (2B -> 3B / 3B+ / 4 / 5)
+The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects to the Pi directly:
+
+| Outside | Goes to |
+|---|---|
+| USB-C charge port, power switch | 2S charger + 5 V buck -> 5 V into the GPIO 5 V pins (2/4, GND 6), soldered at the DAC's breakout |
+| 1/4" line out, 3.5 mm headphones | DAC pads |
+| 1/4" + 3.5 mm line in | ADC bay (future), then USB to the Pi |
+| RJ45 extension (right wall) | Pi Ethernet |
+| USB-A extension (right wall) | any Pi USB port |
+| microSD | slot in the right wall (same place on all models) |
+
+- **Mounting:** the standard 58 x 49 mm hole pattern, shared by 2B/3/4/5, on M2.5 heat-set inserts in the floor (3.6 mm holes). The stack is M2.5 standoffs, Pi, then DAC, held with 4 screws from the top.
+- **USB/Ethernet end** faces into the case with about 30 mm of plug room. The Pi 4 swaps the Ethernet and USB positions, but every cable just plugs into whichever port is there. The Pico plugs into any USB port too.
+- **Long edge** (power, HDMI, audio) faces the back wall and isn't used: power comes in through GPIO.
+- **To swap:**
+  1. Unscrew the switch plate and lift it out, or open the floor.
+  2. Remove the 4 top screws and lift off the DAC. The screen and power wires stay soldered to the DAC's breakout, so nothing gets desoldered.
+  3. Unscrew the 4 standoffs, unplug the USB/Ethernet cables and the SD card, and lift the Pi out.
+  4. Reverse with the new Pi.
+- **Pi 4:** the same 11 mm standoffs work. It runs warm under a HAT, so a stick-on heatsink is worth adding (it clears; there's about 10 mm above the DAC).
+- **Pi 5:**
+  - Fit the official Active Cooler (about 9 mm, GUESS) and replace the DAC standoffs with **17 mm M2.5 standoffs plus a 40-pin booster/extension header**. That still leaves 4.7 mm under the panel. Set `pi_model = "5"` to re-check.
+  - **Power:** a Pi 5 wants 5 V / 5 A. Fed through GPIO, set `usb_max_current_enable=1` in config.txt, or the USB ports are limited to 600 mA. The 2S pack covers this. Check that the TPS565201 board is rated for 5 A before relying on it for a Pi 5.
+  - **Software:** check the JustBoom overlay on Pi 5. I2S DAC overlays generally work on the Pi 5, but confirm before committing.
+- **HDMI (optional):** the screen is the main display, and SSH over the Ethernet extension covers development. For a monitor, `hdmi_back` cuts a back-wall hole that lines up with the Pi's own HDMI:
+  - `"pi23"`: full-size HDMI, for the 2B/3
+  - `"pi45"`: 2x micro HDMI, for the 4/5
+  - `"all"`: one slot that fits either
+  
+  A panel-mount HDMI extension doesn't fit, because the Pi's HDMI edge sits 0.5 mm from the back wall and there's no room for a plug inside.
+- **Back-wall Pi holes:** `pi_wall_ports = true` restores the old holes for the 2B's own power and HDMI. That's 2B-only, and the RCA variant STL uses it.
+
+## Other internals (unchanged from v2)
+- **Pi + JustBoom DAC**: back-right, turned 180 deg. Swappable, see above.
+  - Power, HDMI and the DAC's RCA + 3.5 mm jacks come out the back.
+  - The microSD card is reachable through the right wall.
+  - The USB/Ethernet end faces inward, so the Pico plugs in internally.
+  - Panel-mount Ethernet/USB extension cut-outs are on the back-left.
+- **PiTFT 2.2"**: hand-wired with 7 wires on pins 1, 2, 6, 19, 22, 23, 24.
+  - Leave pin 12 off: the backlight is always on through R10.
+  - Don't wire 27/28.
+  - Zip-tie anchors guide the wires along the back wall, over the Pi's USB end, and to the DAC's breakout. Cut 30 cm.
+- **Pico** on the floor in front of the Pi.
+
+## Hardware
+| Item | Qty |
+|---|---|
+| M3 heat-set insert (4.0 mm hole) + M3 x 8 countersunk | 7 (shell to floor) |
+| M2 x 8 countersunk + M2 nut | 4 (battery cradle) |
+| M2 heat-set insert (3.2 mm hole, 3 mm long) | 9 plate pads + 4 Pico + 4 screen + 2 speaker = 19 |
+| M2.5 heat-set insert (3.6 mm hole) | 4 (Pi) |
+| M2.5 male-female standoffs | 4 x 11 mm (2B/3/4) or 4 x 17 mm + 40-pin booster header (Pi 5); + 4 M2.5 x 5 screws |
+| M2 x 6 countersunk | 9 (switch plate) |
+| M2 x 5 | 10 (Pico, screen, speaker) |
+| 2.5 mm zip ties | 4 |
+| 12 mm metal latching pushbutton, LED ring 3-6 V (12.2 mm hole) | 1 |
+| 2x Samsung 35E 18650, 2S protection board, IP2326 2S USB-C charger, TPS565201 5 V buck board | 1 set |
+| 0.5 in bumper feet | 4 |
+
+## Guesses (all `// GUESS` in params.scad; measure, edit, re-render)
+Test strip 1 (Dec 6): switches and encoder fit perfectly, so `mx_cut` 14.0, the 1.5 mm skin, `enc_hole` 7.3 and the 1.6 mm encoder skin are locked. About 0.5 mm of white frame showed on the PiTFT's FPC-side edge. The window now overlaps the active area by 0.3 mm per side and is shifted 0.4 mm away from the FPC and 0.2 mm away from the header (`pitft_bezel`, `pitft_win_off`).
+Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB top 12.76 mm, RCA height 12.88 mm.
+1. **Speaker tabs**: hole pitch 38 mm, on the 31 mm sides, tab 3 mm below the face.
+2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon.
+3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
+4. **Power switch** body depth behind the wall (26 mm assumed) and the TPS565201 board size.
+5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 19 mm x 32 mm body, real Switchcraft 12B-type is about 17.5 mm; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
+6. **PAM8302** size, **KY-040 encoder offset on its board** (9.5 mm from the front end), the DAC's remaining part height once its jacks are off (4 mm), and the panel-mount RJ45/USB cut-outs.
+
+Battery cradle to switch bottoms: 4.3 mm of clearance.
+
+## Editing
+- `params.scad`: every dimension. Inches for the case, mm for fasteners and datasheet values.
+- `case.scad`: layout, asserts and geometry. `part = assembly | exploded | shell | shell_print | plate | plate_print | floor | plungers | internals | power | jack_plug | jack_plug_14 | vp`.
+- `components.scad`: placeholder models for renders only.
+- `testfit.scad`: the test strip, built from the same params.
+- `segfont.scad`: the segment-style lettering used for the panel names.
+- `batt_coupon.scad`: thin test coupon for the battery cradle's hole pattern.
+
+The asserts cover:
+- key count = 5x6
+- the stack vs the panel
+- Pi vs keys
+- encoders vs the HAT
+- plate screws vs keys, case bosses, the screen PCB and the PiTFT tact switches
+- speaker fit
+- battery, charger, power switch and Pico clearances
+- bed size
+- lettering vs the screen window, vents and back wall
+- every back-wall jack vs the speaker, amp, PiTFT header, encoders, case bosses, each other and the Pi plug zone; right-wall sockets vs bosses and switches; ADC bay vs the other floor modules
+
+Tested with OpenSCAD 2021.01.
+```
+openscad -D 'part="shell_print"' -o stl/shell.stl case.scad
+openscad -D 'part="plate_print"' -o stl/switch_plate.stl case.scad
+openscad -D 'part="floor"'       -o stl/floor.stl case.scad
+openscad -o testfit/testfit_strip.stl testfit.scad
+```
+
+## Credits
+- [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors: the software this box runs.
+- Adafruit PiTFT 2.2" HAT dimensions are from Adafruit's open-source EAGLE files.
+- BEEPBOOP case design and the DMTR-1 personalisation: the project's own.
