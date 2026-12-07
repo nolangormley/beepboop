@@ -204,6 +204,13 @@ batt_holder   = [78.1, 40.0, 20.0];   // length x width x height (measured)
 // the negative end, rows 32 mm apart; the far holes are 50 mm on and 40 mm on.
 batt_holes    = [[13.35, 4.0], [13.35, 36.0], [13.35 + 50.0, 4.0], [13.35 + 40.0, 36.0]];  // rows swapped after coupon test (Dec 6): 50 mm row at the front
 batt_screw_clear = 2.4;               // M2 (or #2 self-tapper) up from below; nut in the cradle's counterbore // GUESS
+// battery retention (v3.12): two zip ties run lengthwise over each cell, down the cradle ends,
+// through floor slots and along a shallow groove under the floor. Head sits on the right end face.
+tie_slot     = [2.2, 4.6];             // floor slot [x, y] for ties up to 3.6 mm wide x 1.3 mm
+tie_t        = 1.3;                    // tie thickness over the cells // GUESS (medium 3.6 mm tie)
+tie_y        = [11.25, 30.75];           // tie centrelines from the cradle front edge, over each cell crest // GUESS (cell centres in the cradle)
+tie_gap      = 2.4;                    // slot inner edge to the cradle end
+tie_groove_d = 1.0;                    // groove depth in the floor underside
 batt_rim_h    = 2.0;
 // 2S pack (Dec 6): 2x Samsung INR18650-35E in series, 2S protection board,
 // 2S USB-C charger (IP2326), 5 V buck (TPS565201 board).

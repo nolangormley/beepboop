@@ -62,7 +62,7 @@ module batt_2x18650() {
         cube(batt_holder);
         for (i = [0, 1]) translate([2, 1.5 + 9.75 + i * 19.5, batt_holder[2]]) rotate([0, 90, 0]) cylinder(d = 18.5, h = batt_holder[0] - 4);
     }
-    color("lightgreen") for (i = [0, 1]) translate([3.5, 1.5 + 9.75 + i * 19.5, batt_holder[2] - 3]) rotate([0, 90, 0]) cylinder(d = 18.3, h = 65);
+    color("lightgreen") for (i = [0, 1]) translate([3.5, 1.5 + 9.75 + i * 19.5, batt_holder[2] - 9.15]) rotate([0, 90, 0]) cylinder(d = 18.3, h = 65);
 }
 module charger() {
     cube(chg_pcb);

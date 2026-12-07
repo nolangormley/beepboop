@@ -294,6 +294,9 @@ for (m = power_mods) {
 for (b = bosses) assert(abs(b[1] - pwr_sw[0]) > pwr_switch_cut[0] / 2 + case_boss_d / 2 || b[0] > 20, "case boss hits power switch");
 assert(pwr_sw[1] + pwr_switch_cut[1] / 2 + 1 <= switch_bottom_z, "power switch hits key switches");
 assert(wall + pwr_switch_depth + 1 <= batt_x0, "power switch body hits the battery cradle");
+assert(wall + pwr_switch_depth + 0.5 <= batt_x0 - tie_gap - tie_slot[0], "power switch body blocks the left zip-tie slot");
+assert(floor_top + batt_holder[2] + tie_t + 1 <= switch_bottom_z, "zip ties over the cells hit the switches");
+for (ty = tie_y, h = batt_holes) assert(abs(h[1] - ty) > tie_slot[1] / 2 + m2_csk_d / 2 + 0.3, "zip-tie groove hits a cradle screw countersink");
 assert(pwr_sw[1] - pwr_switch_cut[1] / 2 >= floor_top + 0.5, "power switch body hits the floor");
 assert(abs(pwr_sw[0] - (chg_y0 + chg_pcb[1] / 2)) > (pwr_switch_cut[0] + chg_usbc_cut[0]) / 2 + 2, "power switch and USB-C overlap");
 for (b = bosses) for (k = keys)
@@ -504,6 +507,13 @@ module floor_plate() {
             cylinder(d = batt_screw_clear, h = floor_t + 1);
             cylinder(d1 = m2_csk_d, d2 = batt_screw_clear, h = (m2_csk_d - batt_screw_clear) / 2);
         }
+        // battery zip-tie slots at both cradle ends + groove underneath
+        for (ty = tie_y) {
+            for (sx = [batt_x0 - tie_gap - tie_slot[0], batt_x0 + batt_holder[0] + tie_gap])
+                translate([sx, batt_y0 + ty - tie_slot[1] / 2, -1]) cube([tie_slot[0], tie_slot[1], floor_t + 2]);
+            translate([batt_x0 - tie_gap - tie_slot[0], batt_y0 + ty - tie_slot[1] / 2, -0.01])
+                cube([batt_holder[0] + 2 * (tie_gap + tie_slot[0]), tie_slot[1], tie_groove_d]);
+        }
         // speaker-adjacent: nothing
         for (b = bosses) translate([b[0], b[1], -0.01]) {
             cylinder(d = m3_clear, h = floor_t + 1);
@@ -532,6 +542,16 @@ module plungers_print() {
     for (i = [0 : max(len(scr_btns), 1) - 1]) translate([i * (btn_flange_d + 4), 0, 0]) plunger();
 }
 
+module batt_ties() {
+    // two zip ties: over the top lengthwise, down both ends, through the floor
+    for (ty = tie_y) color("white") translate([0, ty - 1.8, 0]) {
+        translate([-tie_gap - 1.6, 0, 0]) cube([batt_holder[0] + 2 * tie_gap + 3.2, 3.6, 0.01]);
+        translate([-tie_gap - 1.6, 0, batt_holder[2]]) cube([batt_holder[0] + 2 * tie_gap + 3.2, 3.6, tie_t]);
+        for (x = [-tie_gap - 1.6, batt_holder[0] + tie_gap + 0.3]) translate([x, 0, -floor_t]) cube([tie_t, 3.6, batt_holder[2] + floor_t + tie_t]);
+        translate([batt_holder[0] + tie_gap + 0.3 + tie_t, -0.6, batt_holder[2] - 8]) cube([4.5, 4.8, 6]);   // head
+    }
+}
+
 module internals() {
     color("green") translate([pi_xR, pi_back, pi_z0]) rotate([0, 0, 180]) pi2b();
     color("darkblue") translate([pi_xR, pi_back, hat_z0]) rotate([0, 0, 180]) justboom_dac();
@@ -543,6 +563,7 @@ module internals() {
     color("black") translate([spk_c[0], spk_c[1], panel_under]) speaker_box();
     color("purple") translate([amp_x0, amp_y0, floor_top + amp_post_h]) cube(amp_pcb);
     color("royalblue") translate([batt_x0, batt_y0, floor_top]) batt_2x18650();
+    translate([batt_x0, batt_y0, floor_top]) batt_ties();
     color("darkred") translate([chg_x0, chg_y0, floor_top + chg_standoff]) charger();
     color("green") translate([buck_x0, buck_y0, floor_top + chg_standoff]) buck();
     color("steelblue") translate([bms_x0, bms_y0, floor_top + chg_standoff]) cube(bms_rot);
@@ -563,7 +584,7 @@ module internals_part(i) {
     if (i == 5) for (k = keys) translate([k[0], k[1], case_h - mx_skin]) mx_switch_cap();
     if (i == 6) translate([spk_c[0], spk_c[1], panel_under]) speaker_box();
     if (i == 7) translate([amp_x0, amp_y0, floor_top + amp_post_h]) cube(amp_pcb);
-    if (i == 8) translate([batt_x0, batt_y0, floor_top]) batt_2x18650();
+    if (i == 8) translate([batt_x0, batt_y0, floor_top]) { batt_2x18650(); batt_ties(); }
     if (i == 9) translate([chg_x0, chg_y0, floor_top + chg_standoff]) charger();
     if (i == 10) translate([buck_x0, buck_y0, floor_top + chg_standoff]) buck();
     if (i == 11) translate([bms_x0, bms_y0, floor_top + chg_standoff]) cube(bms_rot);
@@ -591,6 +612,7 @@ else if (part == "internals") internals();
 else if (part == "power") {   // floor + power parts only, for checking the bays
     color("gainsboro") floor_plate();
     color("royalblue") translate([batt_x0, batt_y0, floor_top]) batt_2x18650();
+    translate([batt_x0, batt_y0, floor_top]) batt_ties();
     color("darkred") translate([chg_x0, chg_y0, floor_top + chg_standoff]) charger();
     color("green") translate([buck_x0, buck_y0, floor_top + chg_standoff]) buck();
     color("steelblue") translate([bms_x0, bms_y0, floor_top + chg_standoff]) cube(bms_rot);

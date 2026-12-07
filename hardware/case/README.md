@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.12 (Dec 7):** zip-tie retention for the 18650s, so a drop can't knock the cells out of the cradle. Two zip ties run lengthwise over each cell, down both cradle ends, through slots in the floor and along a 1 mm groove underneath. Only `floor.stl` changed.
+
 **v3.11 (Dec 6):** the power switch is now a 12 mm latching pushbutton with an LED ring, in a round 12.2 mm hole. The protection board moved behind the charger to make room for its body. The buck is a TPS565201 board (size TBD).
 
 **v3.10 (Dec 6):** four audio jacks on the back: 3.5 mm in, 3.5 mm headphones, 1/4" in and 1/4" line out, each with an engraved label. To make room, the RJ45 and USB-A extension sockets moved to the right wall, in front of the Pi. That also fixes a near-collision between the RJ45 body and the PiTFT's GPIO header. Interactive 3D viewer: `viewer/index.html` (needs to be served over http, since it fetches the STLs).
@@ -119,6 +121,7 @@ Pack: **2x Samsung INR18650-35E in series** (2S, 7.2 V nominal, 8.4 V full, 3500
 
 Layout (floor, under the keyboard, see `renders/power_bays.png`):
 - **2x 18650 cradle** front-left: the cradle salvaged from a headlamp, 78.1 x 40 x 20 mm, with its original board discarded. It sits in corner locating rims and is held by 4 M2 countersunk screws from below, with nuts in the cradle's counterbored holes. Hole layout (`batt_holes`): two holes 13.35 mm from the negative (spring) end, 32 mm apart; the far holes are 50 mm and 40 mm on from those. Coupon-tested (Dec 6): the 50 mm row is at the front (y 4) and the 40 mm row at the back.
+- **Cell retention (v3.12, `renders/battery_zipties.png`)**: one zip tie per cell, up to 3.6 mm wide. Each runs from a floor slot 2.4 mm past one end of the cradle, up the end, lengthwise over the top of the cell, down the other end, through the other slot, and back along the 1 mm groove in the floor underside (`renders/battery_zipties_under.png`). Put the head on the right-hand end (the free side, away from the power switch), pull it snug, and trim the tail. A strip of thin foam tape on top of each cell under the tie keeps it tight. To swap the cells, snip the ties and fit new ones. The ties add 1.3 mm above the cells, which leaves about 3 mm under the key switches.
 - Rewire the cradle to **series** even if it came wired in parallel: remove any link joining both positives or both negatives, and run one wire from the + of cell 1 to the - of cell 2. That junction is the BMS **BM** tap.
 - **2S protection board** (~40 x 7 mm strip, B+ / BM / B- / P+ / P-) in a cradle behind the charger and buck (moved there in v3.11).
 - **2S USB-C charger** (IP2326-type) against the left wall, behind the holder. Its USB-C port comes out the left wall.
@@ -195,6 +198,7 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 | M2 x 6 countersunk | 9 (switch plate) |
 | M2 x 5 | 10 (Pico, screen, speaker) |
 | 2.5 mm zip ties | 4 |
+| Zip ties, about 3.6 x 200 mm (one per 18650) | 2 |
 | 12 mm metal latching pushbutton, LED ring 3-6 V (12.2 mm hole) | 1 |
 | 2x Samsung 35E 18650, 2S protection board, IP2326 2S USB-C charger, TPS565201 5 V buck board | 1 set |
 | 0.5 in bumper feet | 4 |
@@ -203,7 +207,7 @@ The case is one print for every 85 x 56 mm Pi. Nothing on the outside connects t
 Test strip 1 (Dec 6): switches and encoder fit perfectly, so `mx_cut` 14.0, the 1.5 mm skin, `enc_hole` 7.3 and the 1.6 mm encoder skin are locked. About 0.5 mm of white frame showed on the PiTFT's FPC-side edge. The window now overlaps the active area by 0.3 mm per side and is shifted 0.4 mm away from the FPC and 0.2 mm away from the header (`pitft_bezel`, `pitft_win_off`).
 Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB top 12.76 mm, RCA height 12.88 mm.
 1. **Speaker tabs**: hole pitch 38 mm, on the 31 mm sides, tab 3 mm below the face.
-2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon.
+2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon. The zip ties assume the cell tops are no higher than the 20 mm cradle height, and that the cells are centred about 11 mm and 31 mm from the cradle's front edge (`tie_y`).
 3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
 4. **Power switch** body depth behind the wall (26 mm assumed) and the TPS565201 board size.
 5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 19 mm x 32 mm body, real Switchcraft 12B-type is about 17.5 mm; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
