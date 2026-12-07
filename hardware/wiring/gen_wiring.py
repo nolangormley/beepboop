@@ -94,8 +94,8 @@ def draw(mirror, fname, title):
         ax.text(x, y + 2.6, k["name"], ha="center", va="center", fontsize=10, weight="bold", zorder=4)
         ax.text(x, y - 3.2, "R%d C%d" % (k["row"], k["col"]), ha="center", va="center", fontsize=7.5, zorder=4)
     for c in range(6):
-        ax.plot([], [], "-", color=COLORS[c], lw=3, label="C%d  (GP%d)" % (c, COL_GP[c]))
-    ax.plot([], [], "k--", lw=1.2, label="rows R0-R4 (GP2-GP6), via diodes")
+        ax.plot([], [], "-", color=COLORS[c], lw=3, label="C%d  (GP%d), via diodes (band to column)" % (c, COL_GP[c]))
+    ax.plot([], [], "k--", lw=1.2, label="rows R0-R4 (GP2-GP6), to the free switch pins")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=7, fontsize=9, frameon=False)
     ax.text(px0 + (px1 - px0) / 2, py1 + 4, "BACK EDGE (towards the screen)", ha="center", fontsize=9)
     ax.text(px0 + (px1 - px0) / 2, py0 - 5, "FRONT EDGE (towards you)", ha="center", fontsize=9)

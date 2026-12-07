@@ -29,6 +29,10 @@ def panel(ax, mode):
                 n = min(left, key=lambda k: (fx(k["x"]) - fx(ks[-1]["x"])) ** 2 + (k["y"] - ks[-1]["y"]) ** 2)
                 ks.append(n); left.remove(n)
             ax.plot([fx(k["x"]) + u * 0.3 for k in ks], [k["y"] for k in ks], color=CC[c], lw=4.5, solid_capstyle="round", zorder=3)
+            for k in ks:   # diode glyph on each key's column tap, black band toward the column wire
+                dx, dy = fx(k["x"]) + u * 0.3, k["y"]
+                ax.add_patch(Rectangle((dx - 2.6, dy - 1.1), 5.2, 2.2, fc="#c98a5a", ec="#000", lw=0.6, zorder=7))
+                ax.add_patch(Rectangle((dx + 1.4, dy - 1.1), 1.2, 2.2, fc="#000", ec="#000", lw=0.6, zorder=8))
     for k in keys:
         x, y = fx(k["x"]), k["y"]
         col = RC[k["row"]] if mode == "row" else CC[k["col"]]
@@ -47,7 +51,7 @@ for r in range(5):
     fig.patches.append(Rectangle((0.04 + r * 0.16, 0.858), 0.014, 0.018, transform=fig.transFigure, fc=RC[r], ec="#000"))
     fig.text(0.057 + r * 0.16, 0.860, "R%d GP%d (pin %d)" % (r, ROW_GP[r], GP_PIN[ROW_GP[r]]), fontsize=10.5)
 ax2 = fig.add_axes([0.03, 0.04, 0.94, 0.36]); panel(ax2, "col")
-fig.text(0.04, 0.445, "COLUMNS (one wire through the diode band ends)", fontsize=13, fontweight="bold")
+fig.text(0.04, 0.445, "COLUMNS (one wire through the diode band ends; small brown diode = band side toward the column)", fontsize=13, fontweight="bold")
 for c in range(6):
     fig.patches.append(Rectangle((0.04 + c * 0.155, 0.418), 0.014, 0.018, transform=fig.transFigure, fc=CC[c], ec="#000"))
     fig.text(0.057 + c * 0.155, 0.420, "C%d GP%d (pin %d)" % (c, COL_GP[c], GP_PIN[COL_GP[c]]), fontsize=10.5)
