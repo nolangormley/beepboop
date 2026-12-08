@@ -18,7 +18,7 @@ plugging in the Pico and drag the `.uf2` onto it. A prebuilt
 The pins are fixed by the wiring in [`../../hardware/wiring/WIRING.md`](../../hardware/wiring/WIRING.md),
 and the firmware must match it:
 
-- Rows GP2-GP6, columns GP7-GP12, diodes 1N4148 **ROW2COL** (cathode band on the column side). Set `"diode_direction": "ROW2COL"` in `keyboard.json` (or `#define DIODE_DIRECTION ROW2COL` in an older `config.h`): QMK then drives the columns low one at a time and reads the rows with pull-ups.
+- Rows GP2-GP6, columns GP12-GP7 (C0 on GP12, as built), diodes 1N4148 **ROW2COL** (cathode band on the column side). Set `"diode_direction": "ROW2COL"` in `keyboard.json` (or `#define DIODE_DIRECTION ROW2COL` in an older `config.h`): QMK then drives the columns low one at a time and reads the rows with pull-ups.
 - Encoders E1-E4 CLK/DT/SW: GP13-15, GP16-18, GP19-21, GP22/26/27 (each SW is a direct pin, not a matrix key)
 - Serial link to the Pi: GP0 TX -> Pi pin 10 (RXD), GP1 RX -> Pi pin 8 (TXD), GND, VSYS from the buck's 5 V
 - Spare: GP28

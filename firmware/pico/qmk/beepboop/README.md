@@ -1,6 +1,6 @@
 # BEEPBOOP QMK firmware (Pico / RP2040)
 
-`keyboard.json` holds the hardware: rows GP2-GP6, columns GP7-GP12, **ROW2COL** diodes (band toward the column), and 4 encoders (A/B on GP13/14, 16/17, 19/20, 22/26). The encoder push switches are on GP15/18/21/27, read in `keymap.c`.
+`keyboard.json` holds the hardware: rows GP2-GP6, columns GP12-GP7 (C0 on GP12, as built), **ROW2COL** diodes (band toward the column), and 4 encoders (A/B on GP13/14, 16/17, 19/20, 22/26). The encoder push switches are on GP15/18/21/27, read in `keymap.c`.
 
 Build (compiles cleanly against QMK master, Dec 7 2026, no warnings; a prebuilt `../beepboop_default.uf2` is next to this folder, untested on hardware):
 ```

@@ -39,7 +39,7 @@ def panel(ax, mode):
         txt = "#000" if col in ("#e6ab02",) else "white"
         ax.add_patch(FancyBboxPatch((x - 7, y - 7), 14, 14, boxstyle="round,pad=0.4,rounding_size=1.5", fc=col, ec="#000", lw=1, zorder=5))
         ax.text(x, y + 1.7, k["name"], ha="center", va="center", fontsize=12, fontweight="bold", color=txt, zorder=6)
-        ax.text(x, y - 3.9, "R%d C%d" % (k["row"], k["col"]), ha="center", va="center", fontsize=7.5, color=txt, zorder=6)
+        ax.text(x, y - 3.9, "GP%d·GP%d" % (ROW_GP[k["row"]], COL_GP[k["col"]]), ha="center", va="center", fontsize=7.5, color=txt, zorder=6)
     ax.set_xlim(x0 - 2, x1 + 2); ax.set_ylim(y0 - 3, y1 + 3)
 
 fig = plt.figure(figsize=(11, 8.5))
@@ -49,12 +49,12 @@ ax1 = fig.add_axes([0.03, 0.49, 0.94, 0.36]); panel(ax1, "row")
 fig.text(0.04, 0.885, "ROWS (one wire through the free switch pins)", fontsize=13, fontweight="bold")
 for r in range(5):
     fig.patches.append(Rectangle((0.04 + r * 0.16, 0.858), 0.014, 0.018, transform=fig.transFigure, fc=RC[r], ec="#000"))
-    fig.text(0.057 + r * 0.16, 0.860, "R%d GP%d (pin %d)" % (r, ROW_GP[r], GP_PIN[ROW_GP[r]]), fontsize=10.5)
+    fig.text(0.057 + r * 0.16, 0.860, "R%d GP%d" % (r, ROW_GP[r]), fontsize=10.5)
 ax2 = fig.add_axes([0.03, 0.04, 0.94, 0.36]); panel(ax2, "col")
 fig.text(0.04, 0.445, "COLUMNS (one wire through the diode band ends; small brown diode = band side toward the column)", fontsize=13, fontweight="bold")
 for c in range(6):
     fig.patches.append(Rectangle((0.04 + c * 0.155, 0.418), 0.014, 0.018, transform=fig.transFigure, fc=CC[c], ec="#000"))
-    fig.text(0.057 + c * 0.155, 0.420, "C%d GP%d (pin %d)" % (c, COL_GP[c], GP_PIN[COL_GP[c]]), fontsize=10.5)
-fig.text(0.04, 0.015, "BEEPBOOP / DMTR-1 switch plate. Pico pin numbers are physical pins. Encoders: see WIRING.md.", fontsize=9, color="#444")
+    fig.text(0.057 + c * 0.155, 0.420, "C%d GP%d" % (c, COL_GP[c]), fontsize=10.5)
+fig.text(0.04, 0.015, "BEEPBOOP / DMTR-1 switch plate. Encoders: see WIRING.md.", fontsize=9, color="#444")
 fig.savefig(os.path.join(OUT, "matrix_solder_side_print.pdf"))
 fig.savefig(os.path.join(OUT, "matrix_solder_side_print.png"), dpi=110)

@@ -8,3 +8,5 @@
   Raspberry Pi OS no longer ships. The `pi2` board renders with Skia's raster backend to
   `/dev/fb1` instead (`OTTO_FBDEV`, `OTTO_FPS`).
 - **Upstream:** bitfieldaudio/OTTO has had no commits since January 2023.
+- **Matrix columns are mirrored (fixed in firmware, 2026-12-08):** the column wires were soldered in mirror order from the solder side, so C0 (L-keys) is on GP12 and C5 on GP7.
+  `keyboard.json` lists the columns as GP12..GP7, and WIRING.md and the diagrams show the board as built.
