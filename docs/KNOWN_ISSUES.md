@@ -8,3 +8,10 @@
   Raspberry Pi OS no longer ships. The `pi2` board renders with Skia's raster backend to
   `/dev/fb1` instead (`OTTO_FBDEV`, `OTTO_FPS`).
 - **Upstream:** bitfieldaudio/OTTO has had no commits since January 2023.
+- **Power, again (2026-12-08):** the Pi 2B still warned about low voltage on a 3 A brick.
+  The likely cause is a long or thin micro-USB cable (the 2B flags under-voltage below about 4.63 V), or the USB Wi-Fi dongle.
+  Use a short, thick cable or a supply with an attached cable, and prefer ethernet.
+- **Pico link and PiTFT not yet tested together on hardware.** The bring-up steps and the expected output are in [`BRINGUP.md`](BRINGUP.md).
+- **Double keys:** with the UART link in use, don't also plug the Pico's USB into the Pi; OTTO reads both and sees every key twice.
+- **PiTFT driver:** the `pitft22` overlay uses the fbtft `fb_ili9340` driver when the kernel has it, else add `,drm`.
+  `otto-run.sh` finds either one by name, so the framebuffer number doesn't matter.

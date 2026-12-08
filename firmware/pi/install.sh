@@ -1,0 +1,49 @@
+#!/bin/sh
+# BEEPBOOP Pi installer. Run on the Pi from the unpacked bundle:  sudo ./install.sh
+# Idempotent: safe to run again after a new bundle.
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
+user=${SUDO_USER:-beep}
+config=/boot/firmware/config.txt
+[ -f "$config" ] || config=/boot/config.txt
+
+echo "== power: $(vcgencmd get_throttled 2>/dev/null || echo unknown) (want throttled=0x0)"
+
+echo "== packages"
+apt-get install -y --no-install-recommends python3-serial python3-evdev evtest
+
+echo "== UART: no login console, serial hardware on (Pico link on pins 8/10)"
+raspi-config nonint do_serial_cons 1
+raspi-config nonint do_serial_hw 0
+echo "== SPI on (PiTFT)"
+raspi-config nonint do_spi 0
+
+echo "== $config: PiTFT overlay"
+sed -i '/^# BEEPBOOP begin/,/^# BEEPBOOP end/d' "$config"
+cat >> "$config" <<CONF
+# BEEPBOOP begin
+[all]
+dtoverlay=pitft22,rotate=90,speed=32000000,fps=30
+# BEEPBOOP end
+CONF
+
+echo "== OTTO -> /opt/beepboop/otto"
+mkdir -p /opt/beepboop/otto
+install -m 755 "$here/otto/otto" /opt/beepboop/otto/otto
+rm -rf /opt/beepboop/otto/resources
+cp -r "$here/otto/resources" /opt/beepboop/otto/
+# Keep the user's presets and recordings if data already exists.
+[ -d /opt/beepboop/otto/data ] || cp -r "$here/otto/data" /opt/beepboop/otto/
+chown -R "$user:$user" /opt/beepboop/otto
+install -m 755 "$here/pi/otto-run.sh" /opt/beepboop/otto-run.sh
+
+echo "== services"
+install -m 755 "$here/pi/beepboop-keys.py" /usr/local/bin/beepboop-keys.py
+install -m 644 "$here/pi/beepboop-keys.service" /etc/systemd/system/
+sed "s/@USER@/$user/" "$here/pi/beepboop-otto.service" > /etc/systemd/system/beepboop-otto.service
+usermod -aG audio,input,video "$user"
+systemctl daemon-reload
+systemctl enable beepboop-keys.service beepboop-otto.service
+
+echo "== done. Reboot to load the PiTFT overlay and free the UART:  sudo reboot"
