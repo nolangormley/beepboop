@@ -11,7 +11,7 @@ config=/boot/firmware/config.txt
 echo "== power: $(vcgencmd get_throttled 2>/dev/null || echo unknown) (want throttled=0x0)"
 
 echo "== packages"
-apt-get install -y --no-install-recommends python3-serial python3-evdev evtest
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-serial python3-evdev evtest
 
 echo "== UART: no login console, serial hardware on (Pico link on pins 8/10)"
 raspi-config nonint do_serial_cons 1
