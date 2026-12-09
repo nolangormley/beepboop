@@ -210,13 +210,13 @@ m2_csk_d      = 4.0;          // M2 countersunk head
 m2_insert_len = 3.0;          // short M2 insert, goes through the pad
 
 // ---------- speaker (sealed box, 3 W 8 ohm, JST-PH), top-left under a grille ----------
-spk_body      = [27.6, 30.5, 15.15];  // DWEII 3 W 8 ohm cavity speaker, calipered Dec 9: x = 27.6 across, y = 30.5 along the ears, z depth
-spk_ear_pitch = 37.0;                 // measured: ear holes 37 mm apart, centred on the 30.5 mm axis (ears stick out past each 30.5 mm end)
-spk_ear       = [6.5, 8.0, 2.0];      // ears: [stick-out past the body end, width, thickness] // GUESS (only the hole pitch and height matter for the fit)
+spk_body      = [30.5, 27.6, 15.15];  // DWEII 3 W 8 ohm cavity speaker, calipered Dec 9: x = 30.5 along the case, y = 27.6 (the ears stick out this way), z depth
+spk_ear_pitch = 37.0;                 // measured: ear holes 37 mm apart; ears at the middle of each 30.5 mm side, sticking out along the 27.6 mm axis (v3.18 fix)
+spk_ear       = [7.5, 8.0, 2.0];      // ears: [stick-out past the body end, width, thickness] // GUESS (only the hole pitch and height matter for the fit)
 spk_ear_off   = 0;                    // ears are centred (not diagonal)
 spk_tab_z     = 6.1;                  // measured: ears sit 6.1 mm back from the speaker face = boss length under the panel
 spk_driver_d  = 22.0;                 // round driver on the face; the grille covers this circle // GUESS
-spk_gap       = 4.4;          // speaker cradle to screen PCB (set so the screen stays exactly where v3.13/v3.14 had it)
+spk_gap       = 1.5;          // speaker cradle to screen PCB (set so the screen stays exactly where v3.13/v3.14 had it)
 spk_cradle_h  = 8.0;  spk_cradle_t = 1.6;  spk_clear = 0.3;
 grille_hole   = 2.0;  grille_pitch = 3.2;  grille_inset = 2.5;
 

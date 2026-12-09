@@ -2,7 +2,9 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
-**v3.17 (Dec 9):** the 1/4" jacks are gone; the back wall has just the two 3.5 mm jacks (IN and HP). They're **PJ-324M** 5-pin switched stereo jacks (M6 nose about 3 mm long, with a nut), so the wall is thinned to 1.2 mm in a 10 x 10 mm pocket on the inside round each 6.2 mm hole, leaving thread for the nut. `shell.stl` changed; **this is the final shell to print**. `quarter_jacks = true` brings the 1/4" pair back.
+**v3.18 (Dec 9):** speaker mount corrected: the ears are at the middle of the two 30.5 mm sides and stick out along the 27.6 mm axis, so the speaker is turned 90 degrees (30.5 mm side along the case, ears front and back). The screen and grille are unchanged. `shell.stl` changed; **this is the final shell to print** (replaces v3.17).
+
+**v3.17 (Dec 9):** the 1/4" jacks are gone; the back wall has just the two 3.5 mm jacks (IN and HP). They're **PJ-324M** 5-pin switched stereo jacks (M6 nose about 3 mm long, with a nut), so the wall is thinned to 1.2 mm in a 10 x 10 mm pocket on the inside round each 6.2 mm hole, leaving thread for the nut. `shell.stl` changed; **superseded by v3.18**. `quarter_jacks = true` brings the 1/4" pair back.
 
 **v3.16 (Dec 9):** charger and buck fitted to the measured boards. **Floor only**: `shell.stl` is unchanged from v3.15 (the USB-C cut-out stays exactly where it was). The charger (31.09 x 18.14 mm) now screws down with 2 M2 screws into inserts in two bosses under its holes. The buck (19.45 x 15.6 mm, no holes) clicks into a pocket with rails on its two pad-free edges. See `renders/power_bays.png`.
 
@@ -86,8 +88,8 @@ See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams o
 - Print the shell with **4 perimeters and 30-40% infill** (gyroid or cubic). Set the inserts at about 200 °C and let them sink in under their own weight; don't push. If you want more margin, add a modifier for 100% infill over the pads, or print the shell in PETG.
 
 ## Speaker and amp
-- **Speaker: DWEII 3 W 8 ohm cavity speaker** (JST-PH2.0 leads), calipered at 27.6 x 30.5 x 15.15 mm. It sits top-left, face up against the panel underside, in a cradle (`renders/speaker_mount.png`), with the 30.5 mm side running front to back.
-  - Its two mounting ears stick out past each 30.5 mm end, centred, with holes 37 mm apart, 6.1 mm back from the face. The cradle has a notch in each end wall and a 6.1 mm M2 insert boss under each hole. Screw it up with **2 M2 x 5** screws.
+- **Speaker: DWEII 3 W 8 ohm cavity speaker** (JST-PH2.0 leads), calipered at 27.6 x 30.5 x 15.15 mm. It sits top-left, face up against the panel underside, in a cradle (`renders/speaker_mount.png`), with the 30.5 mm side running along the case.
+  - Its two mounting ears sit at the middle of the 30.5 mm sides and stick out front and back (along the 27.6 mm axis), with holes 37 mm apart, 6.1 mm back from the face. The cradle has a notch in each long wall and a 6.1 mm M2 insert boss under each hole. Screw it up with **2 M2 x 5** screws.
   - The grille is a round hex pattern centred on the driver (`renders/speaker_grille.png`). The driver diameter (22 mm) is still a guess; the grille holes stay inside it either way.
   - I moved it from the right to the left because there's no room above the Pi + DAC stack: a 15.3 mm box needs 15.3 mm, and there's only about 13 mm over the HAT and 11 mm over the Pi's USB end. On the right the grille stays as a vent over the Pi. Top-left is also where the OP-1 has its speaker.
 - **PAM8302** amp: on the floor directly under the speaker, located by 4 corner posts plus a square of foam tape.
