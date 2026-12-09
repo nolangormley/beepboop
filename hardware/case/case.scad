@@ -191,8 +191,8 @@ back_ports = [
 // panel audio jacks on the back wall: [x, [hole, body dia, body depth], z, label]
 // inputs are always there (future-ready); outputs only when the DAC's own jacks are removed
 panel_jacks = concat(
-    [[in35_x, hp_jack, low_jack_z, "IN"], [in14_x, trs_jack, jack_z, "IN"]],
-    audio_out == "panel" ? [[out35_x, hp_jack, low_jack_z, "HP"], [out14_x, trs_jack, jack_z, "OUT"]] : []);
+    [[in35_x, hp_jack, low_jack_z, "IN"]], quarter_jacks ? [[in14_x, trs_jack, jack_z, "IN"]] : [],
+    audio_out == "panel" ? concat([[out35_x, hp_jack, low_jack_z, "HP"]], quarter_jacks ? [[out14_x, trs_jack, jack_z, "OUT"]] : []) : []);
 hdr_x0 = scr_x0 + pitft_hdr[0];  hdr_x1 = scr_x0 + pitft_hdr[1];
 hdr_z0 = scr_z1 - 1.6 - pitft_hdr[2];       // underside of the PiTFT's GPIO header
 // panel-mount extension sockets on the right wall, in front of the Pi (GUESS sizes:
@@ -335,6 +335,11 @@ for (m = power_mods) {
 for (b = bosses) assert(abs(b[1] - pwr_sw[0]) > pwr_switch_cut[0] / 2 + case_boss_d / 2 || b[0] > 20, "case boss hits power switch");
 assert(pwr_sw[1] + pwr_switch_cut[1] / 2 + 1 <= switch_bottom_z, "power switch hits key switches");
 assert(wall + pwr_switch_depth + 1 <= batt_x0, "power switch body hits the battery cradle");
+for (j = panel_jacks) if (j[1] == hp_jack) {
+    assert(j[2] - hp_recess[1] / 2 >= floor_t + 0.5, "3.5 mm wall pocket runs into the floor joint");
+    for (k = panel_jacks) if (k[0] != j[0]) assert(abs(k[0] - j[0]) > hp_recess[0] / 2 + k[1][0] / 2 + 2, "3.5 mm wall pocket hits another jack hole");
+    for (b = bosses) assert(abs(b[0] - j[0]) > hp_recess[0] / 2 + boss_d(b) / 2 || b[1] < D / 2, "3.5 mm wall pocket hits a case boss");
+}
 assert(chg_usbc_out > chg_x_gap && chg_usbc_out - chg_x_gap < wall - 0.3, "charger USB-C should poke into the wall cut-out, not through it");
 assert(floor_t + chg_standoff - m2_insert_depth >= 0.8, "charger insert holes break through the floor");
 assert(wall + pwr_switch_depth + 0.5 <= batt_x0 - tie_gap - tie_slot[0], "power switch body blocks the left zip-tie slot");
@@ -466,6 +471,8 @@ module shell() {
         // --- back wall: 4 audio jacks + engraved labels
         for (j = panel_jacks) {
             translate([j[0], D - wall - 1, j[2]]) rotate([-90, 0, 0]) cylinder(d = j[1][0], h = wall + 2);
+            // 3.5 mm PJ-324M: thin the wall to hp_wall_left round the hole so the short M6 nose takes its nut
+            if (j[1] == hp_jack) translate([j[0] - hp_recess[0] / 2, D - wall - 1, j[2] - hp_recess[1] / 2]) cube([hp_recess[0], 1 + wall - hp_wall_left, hp_recess[1]]);
             lw = jack_label_h * 0.62;
             translate([j[0], D - 0.5, j[2] + j[1][0] / 2 + 1.5]) rotate([90, 0, 180])
                 linear_extrude(1) translate([-seg_width(j[3], lw, 0.9) / 2, 0]) seg_text(j[3], jack_label_h, lw, 0.6, 0.2, 0.9);

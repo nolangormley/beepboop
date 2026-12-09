@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.17 (Dec 9):** the 1/4" jacks are gone; the back wall has just the two 3.5 mm jacks (IN and HP). They're **PJ-324M** 5-pin switched stereo jacks (M6 nose about 3 mm long, with a nut), so the wall is thinned to 1.2 mm in a 10 x 10 mm pocket on the inside round each 6.2 mm hole, leaving thread for the nut. `shell.stl` changed; **this is the final shell to print**. `quarter_jacks = true` brings the 1/4" pair back.
+
 **v3.16 (Dec 9):** charger and buck fitted to the measured boards. **Floor only**: `shell.stl` is unchanged from v3.15 (the USB-C cut-out stays exactly where it was). The charger (31.09 x 18.14 mm) now screws down with 2 M2 screws into inserts in two bosses under its holes. The buck (19.45 x 15.6 mm, no holes) clicks into a pocket with rails on its two pad-free edges. See `renders/power_bays.png`.
 
 **v3.15 (Dec 9):** speaker mount set to the calipered speaker: 27.6 x 30.5 x 15.15 mm, ear holes centred on the 30.5 mm axis, 37 mm apart, 6.1 mm back from the face. The screen and grille stay where they were. Only `shell.stl` changed. Ready to print.
@@ -92,40 +94,36 @@ See [`../wiring/WIRING.md`](../wiring/WIRING.md): the 5x6 assignment, diagrams o
 - Amp input: fed through the headphone jack's switch contacts (see Audio below), so plugging in headphones mutes the speaker.
 
 ## Audio (RCAs and on-board 3.5 mm jack desoldered)
-Back wall, left to right as seen from the front (engraved labels in brackets):
-| x (mm) | Jack | Height | Why there |
-|---|---|---|---|
-| 24 | 3.5 mm line in [IN] | low (12 mm) | behind the speaker; low so it clears the magnet |
-| 72 | 3.5 mm headphones, switched [HP] | low (12 mm) | under the screen; low so it clears the PiTFT's GPIO header |
-| 108 | 1/4" TRS line in [IN] | 14 mm | just right of the header |
-| 121.5 | back case boss (7 mm, slimmer than the others) | | |
-| 135 | 1/4" TRS line out [OUT] | 14 mm | last spot before the Pi's USB/Ethernet plug zone |
-
-The Pi's own USB and Ethernet ports come out through the **I/O plate** on the right wall (v3.13), so there are no extension sockets any more.
-
-| Jack | Lug | Wire to |
+Back wall, left to right as seen from the front (engraved labels in brackets), both at 12 mm centre height:
+| x (mm) | Jack | Why there |
 |---|---|---|
-| 1/4" TRS (line out) | Tip | DAC line out L (left RCA pad, centre pin) |
-| | Ring | DAC line out R (right RCA pad, centre pin) |
-| | Sleeve | DAC GND (RCA shell pad) |
-| 3.5 mm switched (headphones) | Tip / Ring / Sleeve | the pads of the DAC's removed headphone jack: L / R / GND, the amplified output |
+| 24 | 3.5 mm line in [IN] | behind the speaker; low so it clears the magnet |
+| 72 | 3.5 mm headphones / line out [HP] | under the screen; low so it clears the PiTFT's GPIO header |
+
+Both are **PJ-324M** jacks: 5-pin switched stereo, PCB-style body with an M6 nose about 3 mm long and a nut. Each goes through a 6.2 mm hole. The wall round each hole is thinned to 1.2 mm in a 10 x 10 mm pocket on the inside (`hp_recess`, `hp_wall_left`), so the nose comes through far enough for the nut. Solder wires straight to the pins. The body clearance (13 mm x 18 mm deep) is checked against the speaker, amp, PiTFT header and bosses.
+
+The Pi's own USB and Ethernet ports come out through the **I/O plate** on the right wall (v3.13).
+
+**Finding the pins:** with nothing plugged in, beep the pins with a meter. Two pairs beep (tip/tip-NC and ring/ring-NC) and stop when a plug goes in. The pin that's continuous with the nose is the sleeve (GND).
+
+| Jack | Pin | Wire to |
+|---|---|---|
+| 3.5 mm HP | Tip / Ring / Sleeve | the pads of the DAC's removed 3.5 mm jack: L / R / GND |
 | | Tip-NC, Ring-NC | each through a 10 k resistor into PAM8302 A+ |
 | PAM8302 | A- | GND |
+| | Speaker +/- | the speaker; never to GND (bridged class-D output) |
+| 3.5 mm IN | Tip / Ring / Sleeve | the USB line-in board's L / R / GND (future); switch pins unused |
 
-With nothing plugged in, the NC contacts pass the headphone signal to the amp and the speaker plays. A plug lifts the NC contacts and the speaker goes quiet. The headphone volume then also controls the speaker, and the PAM8302's trim pot sets the maximum.
-
-- A "balanced" 1/4" here is just unbalanced stereo on TRS, which is what most mixers and amps expect from a synth. Use a TRS-to-dual-TS cable for gear with separate L/R inputs.
-- Check the JustBoom pinout before soldering: confirm with a meter which pads of the removed 3.5 mm jack are L, R and GND.
-- Jack parts assumed: open-frame 1/4" stereo jack on a 3/8" hole (Switchcraft 12B / Neutrik NMJ style), and a panel-mount 3.5 mm stereo jack with NC switch contacts on tip and ring on a 6 mm hole. Both are GUESS sizes.
+With nothing plugged into HP, the NC contacts pass the signal to the amp and the speaker plays. A plug lifts the NC contacts and the speaker goes quiet. The HP jack doubles as the line out (use a 3.5 mm to RCA or 1/4" cable). Volume is set in software; the PAM8302's trim pot sets the speaker's maximum. The JustBoom's RCA pads are no longer used.
 
 ## Audio input (future-ready, unpopulated)
 The case is ready for line input, though nothing is installed yet.
-- **Jacks:** 3.5 mm IN and 1/4" IN on the back wall (table above). Wire the 3.5 mm jack through the 1/4" jack's switch contacts, so a 1/4" plug takes over when both are plugged in. Both then feed one stereo input.
-- **Blanking plugs:** `stl/input_blanking_plug.stl` (3.5 mm) and `stl/input_blanking_plug_quarter.stl` (1/4") push-fit the unused holes. Each has a flange and a split shank that snaps through the wall. Print them flange-down.
+- **Jack:** 3.5 mm IN on the back wall (table above), wired straight to the line-in board.
+- **Blanking plug:** `stl/input_blanking_plug.stl` push-fits the IN hole until the input is populated (`input_blanking_plug_quarter.stl` is only for the old 1/4" layout). Each has a flange and a split shank that snaps through the wall. Print them flange-down.
 - **ADC bay:** a 32 x 22 mm corner-post cradle on the floor, between the buck and the Pico (`adc_pcb`, GUESS). It fits a small USB audio interface board or a PCM1808-type I2S ADC breakout.
 
 How to populate it later:
-1. **USB audio interface (recommended).** Strip a small stereo line-in USB interface down to its board and put it in the bay. Wire the IN jacks to its line input. Run a short right-angle USB cable along the back wall (the same route as the screen wires) to a Pi USB port. It shows up as a second ALSA card, so no device-tree changes are needed. Avoid mono "mic in" dongles.
+1. **USB audio interface (recommended).** Strip a small stereo line-in USB interface down to its board and put it in the bay. Wire the IN jack to its line input. The Pi's USB ports face out through the I/O plate now, so a short right-angle USB cable has to loop out to one of them; a pass-through slot in the I/O plate (plate-only change) is the plan. It shows up as a second ALSA card, so no device-tree changes are needed. Avoid mono "mic in" dongles.
 2. **PCM1808 I2S ADC (experimental).** It can share the I2S bus with the DAC (BCLK GPIO18, LRCLK GPIO19, ADC data into GPIO20). But it needs its own master clock and a combined DAC+ADC overlay, and clocking it alongside the JustBoom is fiddly. Only worth it if USB latency is a problem.
 - Either way, the software has to be set up to use the input (for sampling or looping). That's separate from the case.
 
@@ -169,8 +167,8 @@ Everything else stays inside:
 | Outside | Goes to |
 |---|---|
 | USB-C charge port, power switch | 2S charger + 5 V buck -> 5 V into the GPIO 5 V pins (2/4, GND 6), soldered at the DAC's breakout |
-| 1/4" line out, 3.5 mm headphones | DAC pads |
-| 1/4" + 3.5 mm line in | ADC bay (future). The plan was a USB line-in board on an inside USB port; with the plate, a USB audio interface plugs in outside instead |
+| 3.5 mm headphones / line out | DAC pads (and the PAM8302 through the jack's NC contacts) |
+| 3.5 mm line in | USB line-in board in the ADC bay (future), looped out to a Pi USB port on the I/O plate |
 | Keys + encoders | Pico -> Pi serial pins 8/10 (no USB cable) |
 | I/O plate | Pi Ethernet + 4 USB |
 | microSD | faces into the case now; reach it through the slot in the floor, under the SD end |
@@ -233,7 +231,7 @@ Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB
 2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon. The zip ties assume the cell tops are no higher than the 20 mm cradle height, and that the cells are centred about 11 mm and 31 mm from the cradle's front edge (`tie_y`).
 3. **Charger and buck**: measured (31.09 x 18.14 with holes, 19.45 x 15.6). Still guesses: both PCB thicknesses (1.2 / 1.6), the buck's tallest part (5 mm), and the **protection board** (40 x 7, `bms_pcb`).
 4. **Power switch** body depth behind the wall (26 mm assumed) and the TPS565201 board size.
-5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 19 mm x 32 mm body, real Switchcraft 12B-type is about 17.5 mm; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
+5. **Panel jacks**: PJ-324M chosen; the 10 x 10 mm wall pocket assumes its body is about 8 mm across. Check one when they arrive.
 6. **PAM8302** size, **KY-040 encoder offset on its board** (9.5 mm from the front end), the DAC's remaining part height once its jacks are off (4 mm).
 
 Battery cradle to switch bottoms: 4.3 mm of clearance.

@@ -90,7 +90,7 @@ fork. These ideas didn't make the first version:
 ## 5. Things that won't fit
 
 - **Stereo speakers:** there's only room for the one small sealed speaker in the top-left corner.
-  Over the Pi and DAC the case is full. For stereo, use headphones or the 1/4" line out.
+  Over the Pi and DAC the case is full. For stereo, use the 3.5 mm output (headphones or a line cable).
 
 ## 6. Spare inputs: the PiTFT buttons
 

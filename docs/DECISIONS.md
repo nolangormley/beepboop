@@ -25,8 +25,9 @@ makes sense with option A, or with B/C plus a preamp.
 
 **Recommendation:** **B, a USB audio dongle**, with the MAX9814 mic preamp as an optional extra
 in the ADC floor bay for an onboard mic. The Pico will run QMK (see decision 9), which has no USB
-audio, so option A would mean writing custom Pico firmware. The case (v3.9) now has room for four
-jacks: 1/4" and 3.5 mm, each for in and out. The input jacks connect to whichever input path is chosen.
+audio, so option A would mean writing custom Pico firmware. The case (v3.17) has two 3.5 mm
+PJ-324M jacks on the back wall, IN and headphones; the 1/4" jacks were dropped. The IN jack
+connects to whichever input path is chosen.
 
 ## 2. One USB-C port for charging and data
 

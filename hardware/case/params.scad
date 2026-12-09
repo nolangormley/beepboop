@@ -155,8 +155,11 @@ hat_rca_h    = 12.88;         // measured: DAC PCB to top of RCA
 hat_low_h    = 4.0;           // tallest DAC part with RCAs + 3.5 mm jack removed // GUESS
 hat_parts_h  = audio_out == "rca" ? hat_rca_h : hat_low_h;
 // panel jacks on the back wall: [hole dia, body clearance dia, body depth] (mm)
+quarter_jacks = false;   // v3.17: the 1/4" IN and OUT jacks are dropped (true brings them back)
 trs_jack     = [0.375 * IN, 19.0, 32.0];   // 1/4" TRS, open-frame (Switchcraft 12B / Neutrik NMJ type) // GUESS
-hp_jack      = [6.2, 13.0, 18.0];          // 3.5 mm stereo, switched (NC on T and R), M6 nut     // GUESS
+hp_jack      = [6.2, 13.0, 18.0];          // 3.5 mm: PJ-324M (5-pin switched stereo, M6 x ~3 mm nose + nut); [hole, body clearance, depth]
+hp_recess    = [10.0, 10.0];   // v3.17: pocket in the back wall's inside face round each 3.5 mm hole, [x, z]: clears the PJ-324M body // GUESS (body ~8 mm)
+hp_wall_left = 1.2;            // wall left in the pocket, so the ~3 mm M6 nose still takes the nut
 jack_z       = 0.55 * IN;     // centre height from the bottom
 // Back wall audio, 4 jacks (v3.10): 3.5 mm IN + 3.5 mm headphones, 1/4" IN + 1/4" line OUT.
 // Jacks under the speaker or the PiTFT's GPIO header sit low (low_jack_z) so their bodies clear them;
@@ -166,7 +169,7 @@ out35_x      = 72.0;    // 3.5 mm headphones (switched), under the screen
 in14_x       = 108.0;   // 1/4" line in, just right of the PiTFT header
 out14_x      = 135.0;   // 1/4" line out
 low_jack_z   = 12.0;
-back_boss_x  = 121.5;  back_boss_d = 7.0;   // between the 1/4" jacks (M3 insert, 1.5 mm wall)
+back_boss_x  = 121.5;  back_boss_d = quarter_jacks ? 7.0 : 8.0;   // between the 1/4" jacks (M3 insert, 1.5 mm wall)
 jack_label_h = 4.0;                          // labels engraved above each jack, 0.5 mm deep
 // RJ45 + USB-A extension sockets moved to the right wall, in front of the Pi (y centres)
 rj45_y       = 20.0;
