@@ -101,3 +101,24 @@ adds holes and `stl/button_plungers_optional.stl` prints the plungers.) None of 
 with the DAC's I2S pins (18-21), so you can wire them up as extra inputs: a shift key, a panic
 button, or a shortcut to the tape recorder. Read them with `libgpiod`. For a key that acts like
 the others, the Pico's matrix is the better place.
+
+## 7. Replace the screen
+
+DMTR-1's panel has one stuck vertical line (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)).
+The fix is a new Adafruit PiTFT 2.2" HAT Mini Kit, product 2315, about $25: https://www.adafruit.com/product/2315.
+It's the same board, so nothing changes in software, and the mini kit ships with the header loose, which suits hand-wiring.
+
+Wire it with the same 7 wires, with the Pi off:
+
+| PiTFT pad | Signal | Pi header pin |
+|---|---|---|
+| MO | SPI MOSI | 19 |
+| CK | SPI SCLK | 23 |
+| C0 | SPI CE0 | 24 |
+| 25 | DC (GPIO25) | 22 |
+| 5v0 | 5 V, backlight | 4 |
+| GND | ground | 9 |
+| 3V3 (header pin 1) | 3.3 V logic | 1 |
+
+Leave pin 12 (GPIO18) unconnected, because the DAC uses it.
+Check the result with stage 4 of [BRINGUP.md](BRINGUP.md).
