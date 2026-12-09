@@ -71,8 +71,8 @@ panel_under = case_h - panel_t;
 
 // speaker top-left, screen right of it
 spk_c  = [wall + 1.0 + spk_cradle_t + spk_clear + spk_body[0] / 2, (kz_y1 + D - wall) / 2];
-spk_ear_y = spk_body[1] / 2 + spk_ear[0] - spk_ear_hole_in;   // ear hole from the body centre, across
-spk_tabs = [for (s = [-1, 1]) [spk_c[0] + s * spk_ear_off, spk_c[1] + s * spk_ear_y]];   // diagonal ears
+spk_ear_y = spk_ear_pitch / 2;   // ear hole from the body centre
+spk_tabs = [for (s = [-1, 1]) [spk_c[0] + s * spk_ear_off, spk_c[1] + s * spk_ear_y]];
 spk_cr_half = [spk_body[0] / 2 + spk_clear + spk_cradle_t, spk_body[1] / 2 + spk_clear + spk_cradle_t];
 
 // screen
@@ -312,6 +312,7 @@ assert(spk_c[0] - spk_cr_half[0] >= wall + 0.5, "speaker cradle hits left wall")
 assert(scr_x0 >= spk_c[0] + spk_cr_half[0] + 1, "speaker cradle hits screen");
 assert(spk_c[1] - spk_cr_half[1] >= plate_y1 + 2 && spk_c[1] + spk_cr_half[1] <= D - wall - 1, "speaker doesn't fit the top band");
 assert(spk_ear_off + spk_ear[1] / 2 <= spk_body[0] / 2, "speaker ear past the body corner");
+assert(spk_ear_y + 1.5 <= spk_body[1] / 2 + spk_ear[0], "speaker ear hole past the ear tip");
 assert(spk_c[1] + spk_ear_y + small_boss_d / 2 <= D - wall - 0.5 && spk_c[1] - spk_ear_y - small_boss_d / 2 >= plate_y1 + plate_clear + 0.5, "speaker ear boss runs out of the top band");
 for (t = spk_tabs) for (b = bosses) assert(norm(t - b) > case_boss_d / 2 + small_boss_d / 2, "speaker tab boss hits case boss");
 assert(spk_tab_z + panel_t - 1 >= m2_insert_len, "speaker tab boss too short for an insert");
@@ -380,7 +381,7 @@ module shell() {
                 translate([-spk_cr_half[0], -spk_cr_half[1], 0]) cube([2 * spk_cr_half[0], 2 * spk_cr_half[1], spk_cradle_h + 0.01]);
                 translate([-spk_cr_half[0] + spk_cradle_t, -spk_cr_half[1] + spk_cradle_t, -1])
                     cube([2 * (spk_cr_half[0] - spk_cradle_t), 2 * (spk_cr_half[1] - spk_cradle_t), spk_cradle_h + 2]);
-                // ear notches in the long walls (diagonal: +y wall at +x, -y wall at -x)
+                // ear notches in the end walls
                 for (s = [-1, 1]) translate([s * spk_ear_off - (spk_ear[1] + 1) / 2, s > 0 ? spk_cr_half[1] - spk_cradle_t - 1 : -spk_cr_half[1] - 1, -1])
                     cube([spk_ear[1] + 1, spk_cradle_t + 2, spk_cradle_h + 2]);
             }

@@ -50,15 +50,15 @@ act as a USB device (USB-MIDI or a drive on a laptop). Revisit if the Pi is swap
 
 ## 3. Speaker and amp
 
-**Status:** Decided: speaker ordered (case v3.14)
+**Status:** Decided: speaker in hand, mount calipered (case v3.15)
 
 - **Speaker:** DWEII 3 W 8 ohm cavity speaker, listed as 27 x 30 x 15 mm, JST-PH2.0 lead version.
-  It's ordered, and the case's cradle and round grille are drawn around the listing dimensions.
+  The case's cradle and round grille are drawn around its measured dimensions.
 - **Amp:** Adafruit PAM8302 2.5 W mono, fed through the 3.5 mm jack's switch contacts so headphones
   mute it. Check that it's ordered.
 
-**To do:** caliper the speaker when it arrives (body, ear positions, driver diameter) before
-printing the shell. See the speaker section of [hardware/case/README.md](../hardware/case/README.md).
+**Done (case v3.15):** the speaker arrived and was calipered; the mount uses the measured
+dimensions. See the speaker section of [hardware/case/README.md](../hardware/case/README.md).
 
 ## 4. Power parts to buy
 
