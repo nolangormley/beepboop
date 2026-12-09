@@ -1,226 +1,226 @@
 solid OpenSCAD_Model
   facet normal 1 -0 0
     outer loop
-      vertex 28.04 45.54 6.74
-      vertex 28.04 63.54 5.54
-      vertex 28.04 63.54 6.74
+      vertex 33.93 45.47 6.74
+      vertex 33.93 63.61 5.54
+      vertex 33.93 63.61 6.74
     endloop
   endfacet
   facet normal 1 0 0
     outer loop
-      vertex 28.04 63.54 5.54
-      vertex 28.04 45.54 6.74
-      vertex 28.04 45.54 5.54
+      vertex 33.93 63.61 5.54
+      vertex 33.93 45.47 6.74
+      vertex 33.93 45.47 5.54
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 28.04 63.54 6.74
-      vertex 10.04 59.04 6.74
-      vertex 28.04 45.54 6.74
+      vertex 33.93 63.61 6.74
+      vertex 8.95 59.04 6.74
+      vertex 33.93 45.47 6.74
     endloop
   endfacet
   facet normal -0 0 1
     outer loop
-      vertex 3.04 63.54 6.74
-      vertex 10.04 59.04 6.74
-      vertex 28.04 63.54 6.74
+      vertex 2.84 63.61 6.74
+      vertex 8.95 59.04 6.74
+      vertex 33.93 63.61 6.74
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 10.04 59.04 6.74
-      vertex 3.04 63.54 6.74
-      vertex 3.04 59.04 6.74
+      vertex 8.95 59.04 6.74
+      vertex 2.84 63.61 6.74
+      vertex 2.84 59.04 6.74
     endloop
   endfacet
   facet normal -0 0 1
     outer loop
-      vertex 10.04 50.04 6.74
-      vertex 28.04 45.54 6.74
-      vertex 10.04 59.04 6.74
+      vertex 8.95 50.04 6.74
+      vertex 33.93 45.47 6.74
+      vertex 8.95 59.04 6.74
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 3.04 45.54 6.74
-      vertex 10.04 50.04 6.74
-      vertex 3.04 50.04 6.74
+      vertex 2.84 45.47 6.74
+      vertex 8.95 50.04 6.74
+      vertex 2.84 50.04 6.74
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 10.04 50.04 6.74
-      vertex 3.04 45.54 6.74
-      vertex 28.04 45.54 6.74
+      vertex 8.95 50.04 6.74
+      vertex 2.84 45.47 6.74
+      vertex 33.93 45.47 6.74
     endloop
   endfacet
   facet normal 0 0 -1
     outer loop
-      vertex 2.54 50.04 6.74
-      vertex 3.04 59.04 6.74
-      vertex 3.04 50.04 6.74
+      vertex 1.45 50.04 6.74
+      vertex 2.84 59.04 6.74
+      vertex 2.84 50.04 6.74
     endloop
   endfacet
   facet normal -0 0 -1
     outer loop
-      vertex 3.04 59.04 6.74
-      vertex 2.54 50.04 6.74
-      vertex 2.54 59.04 6.74
+      vertex 2.84 59.04 6.74
+      vertex 1.45 50.04 6.74
+      vertex 1.45 59.04 6.74
     endloop
   endfacet
   facet normal 0 0 -1
     outer loop
-      vertex 3.04 45.54 5.54
-      vertex 28.04 63.54 5.54
-      vertex 28.04 45.54 5.54
+      vertex 2.84 45.47 5.54
+      vertex 33.93 63.61 5.54
+      vertex 33.93 45.47 5.54
     endloop
   endfacet
   facet normal -0 0 -1
     outer loop
-      vertex 28.04 63.54 5.54
-      vertex 3.04 45.54 5.54
-      vertex 3.04 63.54 5.54
+      vertex 33.93 63.61 5.54
+      vertex 2.84 45.47 5.54
+      vertex 2.84 63.61 5.54
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 3.04 63.54 5.54
-      vertex 3.04 59.04 6.74
-      vertex 3.04 63.54 6.74
+      vertex 2.84 63.61 5.54
+      vertex 2.84 59.04 6.74
+      vertex 2.84 63.61 6.74
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 3.04 63.54 5.54
-      vertex 3.04 50.04 6.74
-      vertex 3.04 59.04 6.74
+      vertex 2.84 63.61 5.54
+      vertex 2.84 50.04 6.74
+      vertex 2.84 59.04 6.74
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 3.04 45.54 5.54
-      vertex 3.04 50.04 6.74
-      vertex 3.04 63.54 5.54
+      vertex 2.84 45.47 5.54
+      vertex 2.84 50.04 6.74
+      vertex 2.84 63.61 5.54
     endloop
   endfacet
   facet normal -1 -0 0
     outer loop
-      vertex 3.04 50.04 6.74
-      vertex 3.04 45.54 5.54
-      vertex 3.04 45.54 6.74
+      vertex 2.84 50.04 6.74
+      vertex 2.84 45.47 5.54
+      vertex 2.84 45.47 6.74
     endloop
   endfacet
   facet normal 0 1 -0
     outer loop
-      vertex 28.04 63.54 5.54
-      vertex 3.04 63.54 6.74
-      vertex 28.04 63.54 6.74
+      vertex 33.93 63.61 5.54
+      vertex 2.84 63.61 6.74
+      vertex 33.93 63.61 6.74
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 3.04 63.54 6.74
-      vertex 28.04 63.54 5.54
-      vertex 3.04 63.54 5.54
+      vertex 2.84 63.61 6.74
+      vertex 33.93 63.61 5.54
+      vertex 2.84 63.61 5.54
     endloop
   endfacet
   facet normal 0 -1 0
     outer loop
-      vertex 3.04 45.54 5.54
-      vertex 28.04 45.54 6.74
-      vertex 3.04 45.54 6.74
+      vertex 2.84 45.47 5.54
+      vertex 33.93 45.47 6.74
+      vertex 2.84 45.47 6.74
     endloop
   endfacet
   facet normal 0 -1 -0
     outer loop
-      vertex 28.04 45.54 6.74
-      vertex 3.04 45.54 5.54
-      vertex 28.04 45.54 5.54
+      vertex 33.93 45.47 6.74
+      vertex 2.84 45.47 5.54
+      vertex 33.93 45.47 5.54
     endloop
   endfacet
   facet normal 1 -0 0
     outer loop
-      vertex 10.04 50.04 9.94
-      vertex 10.04 59.04 6.74
-      vertex 10.04 59.04 9.94
+      vertex 8.95 50.04 9.94
+      vertex 8.95 59.04 6.74
+      vertex 8.95 59.04 9.94
     endloop
   endfacet
   facet normal 1 0 0
     outer loop
-      vertex 10.04 59.04 6.74
-      vertex 10.04 50.04 9.94
-      vertex 10.04 50.04 6.74
+      vertex 8.95 59.04 6.74
+      vertex 8.95 50.04 9.94
+      vertex 8.95 50.04 6.74
     endloop
   endfacet
   facet normal -0 0 1
     outer loop
-      vertex 2.54 59.04 9.94
-      vertex 10.04 50.04 9.94
-      vertex 10.04 59.04 9.94
+      vertex 1.45 59.04 9.94
+      vertex 8.95 50.04 9.94
+      vertex 8.95 59.04 9.94
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 10.04 50.04 9.94
-      vertex 2.54 59.04 9.94
-      vertex 2.54 50.04 9.94
+      vertex 8.95 50.04 9.94
+      vertex 1.45 59.04 9.94
+      vertex 1.45 50.04 9.94
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 2.54 50.04 6.74
-      vertex 2.54 59.04 9.94
-      vertex 2.54 59.04 6.74
+      vertex 1.45 50.04 6.74
+      vertex 1.45 59.04 9.94
+      vertex 1.45 59.04 6.74
     endloop
   endfacet
   facet normal -1 -0 0
     outer loop
-      vertex 2.54 59.04 9.94
-      vertex 2.54 50.04 6.74
-      vertex 2.54 50.04 9.94
+      vertex 1.45 59.04 9.94
+      vertex 1.45 50.04 6.74
+      vertex 1.45 50.04 9.94
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 3.04 59.04 6.74
-      vertex 10.04 59.04 9.94
-      vertex 10.04 59.04 6.74
+      vertex 2.84 59.04 6.74
+      vertex 8.95 59.04 9.94
+      vertex 8.95 59.04 6.74
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 10.04 59.04 9.94
-      vertex 3.04 59.04 6.74
-      vertex 2.54 59.04 9.94
+      vertex 8.95 59.04 9.94
+      vertex 2.84 59.04 6.74
+      vertex 1.45 59.04 9.94
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 2.54 59.04 9.94
-      vertex 3.04 59.04 6.74
-      vertex 2.54 59.04 6.74
+      vertex 1.45 59.04 9.94
+      vertex 2.84 59.04 6.74
+      vertex 1.45 59.04 6.74
     endloop
   endfacet
   facet normal 0 -1 0
     outer loop
-      vertex 3.04 50.04 6.74
-      vertex 2.54 50.04 9.94
-      vertex 2.54 50.04 6.74
+      vertex 2.84 50.04 6.74
+      vertex 1.45 50.04 9.94
+      vertex 1.45 50.04 6.74
     endloop
   endfacet
   facet normal 0 -1 0
     outer loop
-      vertex 2.54 50.04 9.94
-      vertex 3.04 50.04 6.74
-      vertex 10.04 50.04 9.94
+      vertex 1.45 50.04 9.94
+      vertex 2.84 50.04 6.74
+      vertex 8.95 50.04 9.94
     endloop
   endfacet
   facet normal 0 -1 -0
     outer loop
-      vertex 10.04 50.04 9.94
-      vertex 3.04 50.04 6.74
-      vertex 10.04 50.04 6.74
+      vertex 8.95 50.04 9.94
+      vertex 2.84 50.04 6.74
+      vertex 8.95 50.04 6.74
     endloop
   endfacet
 endsolid OpenSCAD_Model

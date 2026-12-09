@@ -71,7 +71,7 @@ module batt_2x18650() {
 }
 module charger() {
     cube(chg_pcb);
-    translate([-0.5, chg_pcb[1] / 2 - 4.5, chg_pcb[2]]) cube([7.5, 9, chg_parts_h - 1.8]);
+    translate([-chg_usbc_out, chg_pcb[1] / 2 - 4.5, chg_pcb[2]]) cube([7.5, 9, 3.2]);   // USB-C receptacle
 }
 module buck() {
     cube(buck_pcb);

@@ -151,9 +151,10 @@ pad_ov   = [plate_pad_overlap, 1.5, plate_pad_overlap, plate_pad_overlap];
 
 // ---- battery / charger / amp / power switch ----
 batt_x0 = kz_x0 + 0.85 * IN;  batt_y0 = wall + 1.0;
-chg_x0  = wall + 0.5;  chg_y0 = batt_y0 + batt_holder[1] + 2.0;         // USB-C end against the left wall
-buck_x0 = chg_x0 + chg_pcb[0] + mod_gap;  buck_y0 = chg_y0;
-adc_x0  = chg_x0 + chg_pcb[0] + buck_pcb[0] + 2 * mod_gap + 2;   // floor bay right of the buck, left of the Pico
+chg_usbc_y = batt_y0 + batt_holder[1] + 2.0 + 9.0;   // USB-C centre on the left wall: fixed where v3.15's shell cut it
+chg_x0  = wall + chg_x_gap;  chg_y0 = chg_usbc_y - chg_pcb[1] / 2;   // USB-C end against the left wall, port pokes into the wall cut-out
+buck_x0 = chg_x0 + chg_pcb[0] + buck_gap;  buck_y0 = chg_y0;
+adc_x0  = buck_x0 + buck_pcb[0] + mod_gap + 2;   // floor bay right of the buck, left of the Pico
 adc_y0  = chg_y0;
 bms_rot = bms_pcb;                          // strip runs left-right, behind the charger and buck
 bms_x0  = chg_x0;                            // (moved from beside the holder to make room for the 12 mm pushbutton body)
@@ -334,6 +335,8 @@ for (m = power_mods) {
 for (b = bosses) assert(abs(b[1] - pwr_sw[0]) > pwr_switch_cut[0] / 2 + case_boss_d / 2 || b[0] > 20, "case boss hits power switch");
 assert(pwr_sw[1] + pwr_switch_cut[1] / 2 + 1 <= switch_bottom_z, "power switch hits key switches");
 assert(wall + pwr_switch_depth + 1 <= batt_x0, "power switch body hits the battery cradle");
+assert(chg_usbc_out > chg_x_gap && chg_usbc_out - chg_x_gap < wall - 0.3, "charger USB-C should poke into the wall cut-out, not through it");
+assert(floor_t + chg_standoff - m2_insert_depth >= 0.8, "charger insert holes break through the floor");
 assert(wall + pwr_switch_depth + 0.5 <= batt_x0 - tie_gap - tie_slot[0], "power switch body blocks the left zip-tie slot");
 assert(floor_top + batt_holder[2] + tie_t + 1 <= switch_bottom_z, "zip ties over the cells hit the switches");
 for (ty = tie_y, h = batt_holes) assert(abs(h[1] - ty) > tie_slot[1] / 2 + m2_csk_d / 2 + 0.3, "zip-tie groove hits a cradle screw countersink");
@@ -411,7 +414,7 @@ module shell() {
         }
         for (t = spk_tabs) translate([t[0], t[1], panel_under - spk_tab_z - 0.01]) cylinder(d = m2_insert_hole, h = m2_insert_len + 0.5);
         // --- left wall: USB-C charge port + power switch
-        translate([-1, chg_y0 + chg_pcb[1] / 2 - chg_usbc_cut[0] / 2, chg_usbc_z - chg_usbc_cut[1] / 2])
+        translate([-1, chg_usbc_y - chg_usbc_cut[0] / 2, chg_usbc_z - chg_usbc_cut[1] / 2])
             rotate([90, 0, 90]) linear_extrude(wall + 2) offset(2) offset(-2) square(chg_usbc_cut);
         translate([-1, pwr_sw[0], pwr_sw[1]]) rotate([0, 90, 0]) cylinder(d = pwr_switch_hole, h = wall + 2, $fn = 64);
         // --- encoders
@@ -539,13 +542,28 @@ module floor_plate() {
             for (h = pico_holes) translate([pico_x0 + h[0], pico_y0 + h[1], 0])
                 cylinder(d = small_boss_d - 0.5, h = floor_t + pico_standoff);
             // power module cradles: L-shaped corner posts, PCB rests on a step chg_standoff up
-            for (m = power_mods) translate([m[0], m[1], floor_t - 0.01]) for (cx = [0, 1], cy = [0, 1])
+            // charger: 2 M2 insert bosses under its mounting holes (it takes the USB-C plug force)
+            for (h = chg_holes) translate([chg_x0 + h[0], chg_y0 + h[1], floor_t - 0.01]) cylinder(d = 5.0, h = chg_standoff + 0.01);
+            // (posts are clipped clear of the shell's walls)
+            intersection() {
+            translate([wall + 0.2, wall + 0.2, 0]) cube([W - 2 * wall - 0.4, D - 2 * wall - 0.4, 50]);
+            for (m = power_mods) if (m[4] != "buck") translate([m[0], m[1], floor_t - 0.01]) for (cx = [0, 1], cy = [0, 1])
                 translate([cx * m[2][0], cy * m[2][1], 0]) mirror([cx, 0, 0]) mirror([0, cy, 0])
                     difference() {
                         translate([-1.6 - 0.25, -1.6 - 0.25, 0]) cube([5, 5, chg_standoff + m[2][2] + 1]);
                         translate([-0.25, -0.25, chg_standoff]) cube([6, 6, 5]);
                         translate([1.5, 1.5, -1]) cube([6, 6, chg_standoff + 5]);
                     }
+            }
+            // buck pocket (no mounting holes): a rail along the middle of each pad-free (y) edge with a
+            // step the PCB rests on and a small lip it clicks under; both pad edges stay open for wires
+            translate([buck_x0 + buck_pcb[0] / 2 - buck_rail[0] / 2, buck_y0, floor_t - 0.01]) for (cy = [0, 1])
+                translate([0, cy * buck_pcb[1], 0]) mirror([0, cy, 0]) difference() {
+                    translate([0, -buck_rail[1] - 0.2, 0]) cube([buck_rail[0], buck_rail[1] + 2.2, chg_standoff + buck_pcb[2] + 1.2]);
+                    translate([-1, -0.2, chg_standoff]) cube([buck_rail[0] + 2, 5, buck_pcb[2] + 0.15]);                 // PCB slot
+                    translate([-1, buck_rail[2], chg_standoff + buck_pcb[2] + 0.15]) cube([buck_rail[0] + 2, 5, 5]);  // lip
+                    translate([-1, 2.0, -1]) cube([buck_rail[0] + 2, 5, chg_standoff + 0.01 + 1]);                   // step only 2 mm deep
+                }
             // battery holder locating rim (corners only)
             translate([batt_x0, batt_y0, floor_t - 0.01]) for (cx = [0, 1], cy = [0, 1])
                 translate([cx * batt_holder[0], cy * batt_holder[1], 0]) mirror([cx, 0, 0]) mirror([0, cy, 0])
@@ -562,6 +580,7 @@ module floor_plate() {
                         translate([1.5, 1.5, -1]) cube([6, 6, amp_post_h + 5]);
                     }
         }
+        for (h = chg_holes) translate([chg_x0 + h[0], chg_y0 + h[1], floor_t + chg_standoff - m2_insert_depth]) cylinder(d = m2_insert_hole, h = m2_insert_depth + 1);
         // battery cradle screws: M2 countersunk from below, nuts in the cradle's counterbores
         for (h = batt_holes) translate([batt_x0 + h[0], batt_y0 + h[1], -0.01]) {
             cylinder(d = batt_screw_clear, h = floor_t + 1);

@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.16 (Dec 9):** charger and buck fitted to the measured boards. **Floor only**: `shell.stl` is unchanged from v3.15 (the USB-C cut-out stays exactly where it was). The charger (31.09 x 18.14 mm) now screws down with 2 M2 screws into inserts in two bosses under its holes. The buck (19.45 x 15.6 mm, no holes) clicks into a pocket with rails on its two pad-free edges. See `renders/power_bays.png`.
+
 **v3.15 (Dec 9):** speaker mount set to the calipered speaker: 27.6 x 30.5 x 15.15 mm, ear holes centred on the 30.5 mm axis, 37 mm apart, 6.1 mm back from the face. The screen and grille stay where they were. Only `shell.stl` changed. Ready to print.
 
 **v3.14 (Dec 7):** speaker mount drawn round the DWEII 3 W 8 ohm cavity speaker (27 x 30 x 15 mm, listing dimensions): diagonal mounting ears, a round grille over the driver. Only `shell.stl` changed. Caliper the speaker when it arrives before printing the shell.
@@ -135,10 +137,10 @@ Layout (floor, under the keyboard, see `renders/power_bays.png`):
 - **Cell retention (v3.12, `renders/battery_zipties.png`)**: one zip tie per cell, up to 3.6 mm wide. Each runs from a floor slot 2.4 mm past one end of the cradle, up the end, lengthwise over the top of the cell, down the other end, through the other slot, and back along the 1 mm groove in the floor underside (`renders/battery_zipties_under.png`). Put the head on the right-hand end (the free side, away from the power switch), pull it snug, and trim the tail. A strip of thin foam tape on top of each cell under the tie keeps it tight. To swap the cells, snip the ties and fit new ones. The ties add 1.3 mm above the cells, which leaves about 3 mm under the key switches.
 - Rewire the cradle to **series** even if it came wired in parallel: remove any link joining both positives or both negatives, and run one wire from the + of cell 1 to the - of cell 2. That junction is the BMS **BM** tap.
 - **2S protection board** (~40 x 7 mm strip, B+ / BM / B- / P+ / P-) in a cradle behind the charger and buck (moved there in v3.11).
-- **2S USB-C charger** (IP2326-type) against the left wall, behind the holder. Its USB-C port comes out the left wall.
-- **5 V buck** (TPS565201 board; size TBD, the bay uses a 25.4 x 21.1 mm placeholder) right of the charger.
+- **2S USB-C charger** (measured 31.09 x 18.14 mm) against the left wall, behind the holder. Its USB-C port sticks out 1.39 mm and pokes into the left-wall cut-out. It's held by **2 M2 x 4 screws** into M2 inserts in two bosses under its holes (5.6 mm from the USB-C end, 13.5 mm apart), plus corner posts at the far end. The B+/B- pads at the far end have 6 mm of wire room before the buck.
+- **5 V buck** (TPS565201 board, measured 19.45 x 15.6 mm, no mounting holes) right of the charger. It sits in a pocket: two short rails on its pad-free edges, each with a step it rests on and a small lip it clicks under. Both pad edges (GND/VOUT and GND/VIN) are left open for wires. Add a dab of hot glue if it rattles.
 - **Power switch**: a 12 mm metal latching pushbutton with an LED ring (3-6 V), in a 12.2 mm round hole in the left wall, in front of the USB-C port. The thread measures 11.8 mm, and the 2.5 mm wall leaves plenty of thread for the nut. The body gets 26 mm of depth behind the wall (GUESS).
-- The three boards sit in corner-post cradles (PCB resting 3 mm above the floor) rather than on screws, so the exact hole positions don't matter. Press them in and add a dab of hot glue.
+- The protection board and the ADC bay use corner-post cradles (PCB resting 3 mm above the floor). Press them in and add a dab of hot glue.
 
 Wiring:
 1. Cells in series in the holder. Holder - -> BMS **B-**, the cell-to-cell link -> **BM**, holder + -> **B+**.
@@ -216,6 +218,7 @@ Everything else stays inside:
 | M2.5 male-female standoffs | 4 x 11 mm (every Pi in the I/O-plate layout); + 4 M2.5 x 5 screws |
 | M2 x 6 countersunk | 9 (switch plate) |
 | M2 x 5 | 12 (Pico, screen, speaker, I/O plate) |
+| M2 x 4 + M2 insert | 2 (charger) |
 | 2.5 mm zip ties | 4 |
 | Zip ties, about 3.6 x 200 mm (one per 18650) | 2 |
 | 12 mm metal latching pushbutton, LED ring 3-6 V (12.2 mm hole) | 1 |
@@ -228,7 +231,7 @@ Test strip 1 (Dec 6): switches and encoder fit perfectly, so `mx_cut` 14.0, the 
 Measured and in: PiTFT glass 4.09 mm, PiTFT frame 0.66/1.0 mm, Pi PCB to DAC PCB top 12.76 mm, RCA height 12.88 mm.
 1. **Speaker**: measured (27.6 x 30.5 x 15.15, holes 37 mm apart, 6.1 mm back). Only the ear width/thickness and the 22 mm driver diameter are guesses, and neither affects the fit.
 2. **18650 cradle** (measured 78.1 x 40 x 20). Hole pattern verified with the coupon. The zip ties assume the cell tops are no higher than the 20 mm cradle height, and that the cells are centred about 11 mm and 31 mm from the cradle's front edge (`tie_y`).
-3. **2S charger board** size (25 x 18 x 1.2, USB-C on a short edge, 5 mm tall), **protection board** (40 x 7), and the **buck**'s tallest part (9 mm). Measure them with calipers and edit `chg_pcb`, `bms_pcb`, `buck_parts_h`.
+3. **Charger and buck**: measured (31.09 x 18.14 with holes, 19.45 x 15.6). Still guesses: both PCB thicknesses (1.2 / 1.6), the buck's tallest part (5 mm), and the **protection board** (40 x 7, `bms_pcb`).
 4. **Power switch** body depth behind the wall (26 mm assumed) and the TPS565201 board size.
 5. **Panel jacks**: hole sizes and body sizes (1/4": 3/8" hole, 19 mm x 32 mm body, real Switchcraft 12B-type is about 17.5 mm; 3.5 mm: 6.2 mm hole, 13 x 18 mm body).
 6. **PAM8302** size, **KY-040 encoder offset on its board** (9.5 mm from the front end), the DAC's remaining part height once its jacks are off (4 mm).

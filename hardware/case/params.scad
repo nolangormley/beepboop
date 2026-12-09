@@ -173,7 +173,7 @@ rj45_y       = 20.0;
 usbx_y       = 47.0;
 pitft_hdr    = [7.0, 58.0, 8.5];             // GPIO header under the PiTFT: x from, x to (PCB-local), height // from placeholder
 // ADC bay on the floor: snug cradle for a PCM1808-type I2S ADC breakout or a small USB audio dongle board
-adc_pcb      = [32.0, 22.0, 1.6];          // GUESS (common PCM1808 breakouts are ~30 x 20)
+adc_pcb       = [30.0, 20.0, 1.6];          // GUESS (common PCM1808 breakouts are ~30 x 20)
 adc_parts_h  = 6.0;                        // GUESS
 plug_flange  = [10.0, 1.2];                // printed blanking plug for the unused input hole
 // Jacks assumed on HAT y=0 edge (same edge as Pi HDMI)      // GUESS
@@ -239,11 +239,16 @@ batt_rim_h    = 2.0;
 // 2S pack (Dec 6): 2x Samsung INR18650-35E in series, 2S protection board,
 // 2S USB-C charger (IP2326), 5 V buck (TPS565201 board).
 // The boards sit in snug corner-post cradles (no screw holes needed); a dab of hot glue holds them.
-chg_pcb       = [25.0, 18.0, 1.2];    // IP2326 2S USB-C charger, USB-C on a short edge // GUESS
+chg_pcb       = [31.09, 18.14, 1.2];  // 2S USB-C charger, measured Dec 9 (thickness 1.2 GUESS); USB-C centred on the 18.14 mm end
+chg_usbc_out  = 1.39;                 // measured: USB-C shell past the board's front edge
+chg_holes     = [[5.6, (18.14 - 13.5) / 2], [5.6, (18.14 + 13.5) / 2]];   // measured: 5.6 mm from the USB-C end, 13.5 mm apart, centred
+chg_x_gap     = 0.3;                  // board's USB-C end to the left wall's inner face
 chg_parts_h   = 5.0;                  // USB-C receptacle is the tallest part          // GUESS
 chg_standoff  = 3.0;                  // cradle post height under the PCB
-buck_pcb      = [25.4, 21.1, 1.6];    // TPS565201 5 V buck board (size TBD; Pololu D36V50F5 outline kept as placeholder) // GUESS
-buck_parts_h  = 9.0;                  // inductor + terminal holes                     // GUESS
+buck_pcb      = [19.45, 15.6, 1.6];   // TPS565201 5 V buck board, measured Dec 9 (thickness GUESS): no mounting holes; GND/VOUT pads on one 15.6 mm edge, GND/VIN on the other
+buck_parts_h  = 5.0;                  // inductor is the tallest part // GUESS
+buck_gap      = 6.0;                  // charger B+/B- end to buck: wire room for both boards' pads
+buck_rail     = [12.0, 1.6, 0.6];     // buck pocket rails on the pad-free edges: [length, thickness, lip over the board edge]
 bms_pcb       = [40.0, 7.0, 1.2];     // 2S protection strip (B+ BM B- P+ P-), ~40x7 // GUESS
 bms_parts_h   = 2.5;                                                                     // GUESS
 mod_gap       = 4.0;                  // gap between module cradles (wire room)
