@@ -15,3 +15,5 @@
 - **Double keys:** with the UART link in use, don't also plug the Pico's USB into the Pi; OTTO reads both and sees every key twice.
 - **PiTFT driver:** the `pitft22` overlay uses the fbtft `fb_ili9340` driver when the kernel has it, else add `,drm`.
   `otto-run.sh` finds either one by name, so the framebuffer number doesn't matter.
+- **PiTFT on DMTR-1 (2026-12-09):** works, but shows one stuck vertical line at a fixed column, also before the Pi boots: a panel or flex-bond defect, not wiring or software.
+  The panel is `/dev/fb0` on some boots and `/dev/fb1` on others; `otto-run.sh` finds it by driver name.
