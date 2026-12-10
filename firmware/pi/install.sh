@@ -24,7 +24,7 @@ sed -i '/^# BEEPBOOP begin/,/^# BEEPBOOP end/d' "$config"
 cat >> "$config" <<CONF
 # BEEPBOOP begin
 [all]
-dtoverlay=pitft22,rotate=90,speed=32000000,fps=30
+dtoverlay=pitft22,rotate=270,speed=32000000,fps=30
 # BEEPBOOP end
 CONF
 

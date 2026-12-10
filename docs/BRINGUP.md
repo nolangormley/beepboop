@@ -94,7 +94,7 @@ Leave pin 12 (GPIO18) and pins 27/28 unconnected.
 4. `sudo systemctl start beepboop-otto`. The journal should show `otto-run: framebuffer /dev/fbN` and `fbdev: /dev/fbN 320x240 16bpp`.
    N is 1 when the HDMI framebuffer exists and 0 when it doesn't; `otto-run.sh` finds the panel by name either way, so use that N in the noise test too.
 
-If the picture is upside down, change `rotate=90` to `rotate=270` in the `# BEEPBOOP` block of `/boot/firmware/config.txt` and reboot.
+If the picture is upside down, swap `rotate=270` and `rotate=90` in the `# BEEPBOOP` block of `/boot/firmware/config.txt` and reboot.
 If no `fb_ili9340` appears, the kernel may lack the fbtft driver: add `,drm` to the `dtoverlay=pitft22` line and reboot (`otto-run.sh` also finds the DRM panel).
 White screen with backlight: DC (pin 22) or CE0 (pin 24) is miswired.
 
