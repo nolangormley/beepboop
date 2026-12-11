@@ -2,6 +2,8 @@
 
 BEEPBOOP is the project name. This unit is personalised **DMTR-1**. It runs [OTTO](https://github.com/bitfieldaudio/OTTO) by bitfieldaudio and contributors; OTTO's software and design ideas are theirs, and this case is an independent enclosure with no copied branding.
 
+**v3.20 (Dec 11):** fixed the floor not closing. The battery cradle's locating rim had front corner legs that reached 0.9 mm past the inside of the front wall, so they hit the shell. The front legs are now cut off (the back legs and the cradle screws still locate it), and a shell/floor overlap check now shows zero overlap. **Floor only**: `shell.stl` is unchanged from v3.18.
+
 **v3.19 (Dec 10):** the protection board pocket now fits the measured board, 40.88 x 8 mm with no mounting holes. **Floor only**: `shell.stl` is unchanged from v3.18.
 
 **v3.18 (Dec 9):** speaker mount corrected: the ears are at the middle of the two 30.5 mm sides and stick out along the 27.6 mm axis, so the speaker is turned 90 degrees (30.5 mm side along the case, ears front and back). The screen and grille are unchanged. `shell.stl` changed; **this is the final shell to print** (replaces v3.17).

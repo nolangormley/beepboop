@@ -571,13 +571,17 @@ module floor_plate() {
                     translate([-1, buck_rail[2], chg_standoff + buck_pcb[2] + 0.15]) cube([buck_rail[0] + 2, 5, 5]);  // lip
                     translate([-1, 2.0, -1]) cube([buck_rail[0] + 2, 5, chg_standoff + 0.01 + 1]);                   // step only 2 mm deep
                 }
-            // battery holder locating rim (corners only)
+            // battery holder locating rim (corners only). v3.20: the front legs are cut off, because the
+            // cradle sits 1 mm from the front wall and they ran into the shell's wall (floor wouldn't close)
+            intersection() {
+            translate([0, batt_y0 - 0.3, 0]) cube([W, D, 50]);
             translate([batt_x0, batt_y0, floor_t - 0.01]) for (cx = [0, 1], cy = [0, 1])
                 translate([cx * batt_holder[0], cy * batt_holder[1], 0]) mirror([cx, 0, 0]) mirror([0, cy, 0])
                     difference() {
                         translate([-1.6 - 0.3, -1.6 - 0.3, 0]) cube([10, 10, batt_rim_h]);
                         translate([-0.3, -0.3, -1]) cube([12, 12, batt_rim_h + 2]);
                     }
+            }
             // amp corner posts
             translate([amp_x0, amp_y0, floor_t - 0.01]) for (cx = [0, 1], cy = [0, 1])
                 translate([cx * amp_pcb[0], cy * amp_pcb[1], 0]) mirror([cx, 0, 0]) mirror([0, cy, 0])
