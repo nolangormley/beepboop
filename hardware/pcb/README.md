@@ -30,7 +30,7 @@ yet fabricated.** Read [What to check before ordering](#what-to-check-before-ord
  Pi I2S ◄──► PCM5122 DAC (clock master, 2 oscillators) ──► headphone / line out (JST to the panel jack)
           ◄── PCM1808 ADC ◄── line in (JST to the panel jack)
           ──► MAX98357A 3 W mono amp ──► speaker (muted when headphones are plugged in)
- Pi SPI0 ──► display header (PiTFT 2.2" hand-wired as today, or any ILI9341 SPI module), PWM backlight
+ Pi SPI0 ──► display header J2 (generic 2.2" ILI9341 SPI module, pin-for-pin), PWM backlight
 ```
 
 ## Mechanics: how it sits in the case
@@ -53,7 +53,7 @@ Outline, in case coordinates (x from the left outer face, y from the front outer
 - **Band** x 105.5 to 262.5, y 71.5 to 128.5, right of the PiTFT, under the encoders and over the Pi.
   There is a notch for the back case boss at x 121.5.
 - **USB-C tab** at the left wall, y 46.5 to 62.5.
-- **Left open:** the speaker and the PiTFT keep their own bosses, and the board stops short of them.
+- **Left open:** the speaker and the display keep their own bosses, and the board stops short of them.
 
 ### Case changes this board needs (case v4)
 
@@ -104,8 +104,27 @@ enable_uart=1
 dtoverlay=hifiberry-dacplusadc      # PCM5122 master + PCM1808 (or hifiberry-dacplus for output only)
 dtoverlay=gpio-shutdown,gpio_pin=4,active_low=1
 dtoverlay=gpio-poweroff,gpiopin=5,active_low=1
-dtoverlay=pitft22,rotate=270,speed=64000000,fps=30   # unchanged from the current build
+dtoverlay=fbtft,spi0-0,ili9341,dc_pin=25,reset_pin=27,rotate=270,speed=48000000   # generic module, /dev/fb1
 ```
+
+### Display (J2)
+
+The board is built for the cheap generic 2.2" 240x320 ILI9341 SPI module (red PCB, 1x9 header, about
+$5-8; the 2.4" version has the same header and works too, but needs a bigger window). J2 is in the
+module's own pin order, so a straight 9-wire cable (or a 1x9 header) connects them:
+
+| J2 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Module | VCC | GND | CS | RESET | DC | SDI | SCK | LED | SDO |
+| Board | +3V3 | GND | GPIO8 | GPIO27 | GPIO25 | GPIO10 | GPIO11 | switched 3V3 (GPIO12 PWM) | GPIO9 |
+
+Leave the module's touch pins (if it has them) and SD-card pins unconnected. The panel is the same
+ILI934x family as the Adafruit PiTFT 2.2", so OTTO's framebuffer path is unchanged: only the overlay
+line in config.txt changes. Check the module's mounting holes against the case before printing; they
+differ from the PiTFT's.
+
+A bare FPC panel (no module PCB) is a few dollars cheaper but needs a panel-specific FPC connector and
+backlight circuit on this board, and the pinouts vary between sellers, so it wasn't used.
 
 ### RP2040 (U7)
 

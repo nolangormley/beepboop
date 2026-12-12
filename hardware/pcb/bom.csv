@@ -21,7 +21,7 @@
 "F1","5A","Fuse:Fuse_1812_4532Metric","1812 5 A fuse (e.g. 1812L500)","","1",""
 "FB1","600R@100MHz","Inductor_SMD:L_0603_1608Metric","","","1",""
 "J1","Pi 40-pin (socket, underside)","Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical","2x20 female 2.54 mm, 8.5 mm + 2x20 stacking riser","","1",""
-"J2","DISPLAY","Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical","","","1",""
+"J2","DISPLAY","Connector_PinHeader_2.54mm:PinHeader_1x09_P2.54mm_Vertical","","","1",""
 "J5","SPEAKER","Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical","","","1",""
 "J6","HEADPHONE","Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical","","","1",""
 "J7","LINE_IN","Connector_JST:JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical","","","1",""

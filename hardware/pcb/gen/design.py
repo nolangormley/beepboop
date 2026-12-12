@@ -60,10 +60,12 @@ part('J', 'Connector:Raspberry_Pi_2_3', 'Connector_PinSocket_2.54mm:PinSocket_2x
      mpn='2x20 female 2.54 mm, 8.5 mm + 2x20 stacking riser',
      note='Pi hangs under the board; total Pi-top to board-bottom gap about 19.5 mm')
 
-# display header: PiTFT 2.2 (hand-wired as today) or a generic ILI9341 SPI module
-part('J', 'Connector_Generic:Conn_01x10', 'Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical',
-     'DISPLAY', {'1': 'GND', '2': '+3V3', '3': '+5V', '4': 'LCD_SCK', '5': 'LCD_MOSI', '6': 'LCD_MISO',
-                 '7': 'LCD_CS', '8': 'LCD_DC', '9': 'LCD_RST', '10': 'LCD_LED'},
+# display header: pin-for-pin with the common generic 2.2"/2.4" ILI9341 SPI module (red PCB, 1x9 header:
+# VCC GND CS RESET DC SDI SCK LED SDO), so a straight 9-wire cable plugs in. VCC 3.3 V (the module's LDO
+# passes it through). LED is switched by Q1/Q2 from GPIO12 PWM.
+part('J', 'Connector_Generic:Conn_01x09', 'Connector_PinHeader_2.54mm:PinHeader_1x09_P2.54mm_Vertical',
+     'DISPLAY', {'1': '+3V3', '2': 'GND', '3': 'LCD_CS', '4': 'LCD_RST', '5': 'LCD_DC', '6': 'LCD_MOSI',
+                 '7': 'LCD_SCK', '8': 'LCD_LED', '9': 'LCD_MISO'},
      'pi', pos=(156.0, 125.5), rot=90, side='B', r='J2')
 # backlight switch: GPIO12 PWM -> N-FET -> P-FET high side from 3V3
 part('Q', 'Transistor_FET:AO3400A', 'Package_TO_SOT_SMD:SOT-23', 'AO3400A',
