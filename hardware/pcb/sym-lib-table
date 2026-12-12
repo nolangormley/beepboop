@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "beepboop")(type "KiCad")(uri "${KIPRJMOD}/beepboop.kicad_sym")(options "")(descr "BEEPBOOP parts missing from the KiCad library"))
+)

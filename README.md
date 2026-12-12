@@ -11,6 +11,7 @@ This unit is **DMTR-1**.
 |---|---|
 | [`otto/`](otto) | OTTO, as a git submodule of [nolangormley/otto-pi](https://github.com/nolangormley/otto-pi). All synth/UI code, the Pi 2B cross-build and its `BUILD.md` live there. |
 | [`hardware/case/`](hardware/case) | 3D-printed enclosure: OpenSCAD sources, STLs, renders, print and assembly notes. |
+| [`hardware/pcb/`](hardware/pcb) | Main board (KiCad 9, draft): Pi HAT-style carrier with the key matrix, RP2040 (QMK), PCM5122 DAC + PCM1808 ADC + speaker amp, 2S USB-C charging. |
 | [`hardware/wiring/`](hardware/wiring) | Key matrix (5x6, ROW2COL), encoder and Pico GPIO plan, `matrix.json` / `matrix.csv`. |
 | [`hardware/reference/`](hardware/reference) | Third-party board files (Adafruit PiTFT 2.2" rev B, CC BY-SA). |
 | [`firmware/pico/`](firmware/pico) | Pico firmware (QMK) for the key matrix and encoders (draft). |

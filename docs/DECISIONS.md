@@ -144,3 +144,21 @@ window, and the Pi build (`boards/pi2`) has no window and no input part yet.
 
 **Recommendation:** **A.** The evdev part fits next to the existing controller parts and keeps the
 QMK side trivial.
+
+## 10. Custom main board
+
+**Status:** Decided (Dec 12, 2026)
+
+**Question:** keep hand-wiring a Pi + JustBoom DAC + Pico + power modules, or make one PCB?
+
+**Decided:** one main board, Pi HAT-style. Any 40-pin Pi plugs in underneath; the Pi 5 is out of
+scope because of cost. A Compute Module carrier was costed and dropped: a normal Pi keeps the board
+compatible with whatever Pi is to hand. The board carries:
+- the MX key matrix with diodes on the board
+- an RP2040 running the existing QMK firmware, with its ADC used for the battery and 3 aux inputs
+- a PCM5122 DAC, a PCM1808 line-in ADC and a MAX98357A amp
+- a 2S USB-C charger, battery protection and a 5 V buck
+
+This also settles decision 1 in favour of option C (an I2S ADC). The PCM1808's master clock comes
+from the DAC's own oscillators. Design, case changes and open checks:
+[hardware/pcb/README.md](../hardware/pcb/README.md).
