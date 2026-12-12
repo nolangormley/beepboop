@@ -127,14 +127,14 @@ chg = part('U', 'Battery_Management:BQ25887RGE', 'Package_DFN_QFN:Texas_RGE0024H
                  '12': 'CHG_BTST', '13': 'VBAT', '14': 'VBAT', '15': 'CHG_SNS', '16': 'CHG_SNS',
                  '17': 'CHG_SW', '18': 'CHG_SW', '19': 'GND', '20': 'GND', '21': 'CHG_PMID', '22': 'CHG_PMID',
                  '23': 'USB_VBUS', '24': 'GND', '25': 'GND'},
-     'power', pos=(PX, 58.0), r='U2', mpn='BQ25887RGER',
+     'power', pos=(PX, 58.0), r='U2', mpn='BQ25887RGER', lcsc='C2761614',
      note='CD=GND (enabled), PSEL=GND (adapter, ILIM pin caps input current). No power path: the system runs from VBAT.')
 C('10u', 'USB_VBUS', 'GND', 'power', pos=(PX - 6, 64.0))
 C('1u', 'USB_VBUS', 'GND', 'power', pos=(PX - 6, 61.5))
 C('10u', 'CHG_PMID', 'GND', 'power', pos=(PX - 3, 64.0))
 C('10u', 'CHG_PMID', 'GND', 'power', pos=(PX, 64.0))
 part('L', 'Device:L', 'Inductor_SMD:L_Changjiang_FNR4020S', '1uH 4A', {'1': 'CHG_PMID', '2': 'CHG_SW'},
-     'power', pos=(PX + 5.5, 64.5), mpn='1 uH, >=4 A sat, 4x4 mm')
+     'power', pos=(PX + 5.5, 64.5), mpn='FNR4020S1R0MT', lcsc='C167822')
 C('47n', 'CHG_BTST', 'CHG_SW', 'power', pos=(PX + 4.5, 59.5))
 C('4.7u', 'CHG_REGN', 'GND', 'power', pos=(PX + 4.5, 55.5))
 C('22u', 'CHG_SNS', 'GND', 'power', pos=(PX - 4.0, 54.0), fp=FP_C12)
@@ -151,15 +151,15 @@ R('100', 'BATT_MID', 'CHG_CBSET', 'power', pos=(PX + 1.0, 49.5), fp=FP_R12, note
 R('10k', 'CHG_INT', '+3V3_PI', 'power', pos=(PX - 6.5, 55.0))
 R('10k', 'CHG_PG', '+3V3_PI', 'power', pos=(PX - 6.5, 52.5))
 part('TP', 'Connector:TestPoint', 'TestPoint:TestPoint_Pad_D1.0mm', 'PG', {'1': 'CHG_PG'}, 'power', pos=(PX - 6.5, 50.0))
-part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'CHG (orange)', {'1': 'CHG_STAT', '2': 'CHG_LED_A'},
-     'power', pos=(PX - 6.5, 47.0))
+part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'CHG (red)', {'1': 'CHG_STAT', '2': 'CHG_LED_A'},
+     'power', pos=(PX - 6.5, 47.0), lcsc='C2286')
 R('2.2k', 'CHG_LED_A', 'USB_VBUS', 'power', pos=(PX - 6.5, 44.5))
 
 # --- battery input, fuse, 2S protection (HY2120-CB + 2x FS8205A in parallel) ---
 part('J', 'Connector_Generic:Conn_01x03', 'Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical', 'BATTERY 2S',
      {'1': 'BATT_N', '2': 'BATT_MID', '3': 'BATT_P'}, 'power', pos=(PX, 27.0), rot=0, side='B', r='J10',
      note='1 = B- (cell 1 neg), 2 = mid, 3 = B+ (cell 2 pos)')
-part('F', 'Device:Fuse', 'Fuse:Fuse_1812_4532Metric', '5A', {'1': 'BATT_P', '2': 'VBAT'}, 'power', pos=(PX, 32.5), mpn='1812 5 A fuse (e.g. 1812L500)')
+part('F', 'Device:Fuse', 'Fuse:Fuse_1812_4532Metric', '3A PTC', {'1': 'BATT_P', '2': 'VBAT'}, 'power', pos=(PX, 32.5), mpn='1812L300/16GR (3 A hold, 5 A trip, 16 V)', lcsc='C18198349')
 part('U', 'beepboop:HY2120', 'Package_TO_SOT_SMD:SOT-23-6', 'HY2120-CB',
      {'1': 'PROT_OD', '2': 'PROT_OC', '3': 'PROT_CS', '4': 'PROT_VC', '5': 'PROT_VDD', '6': 'BATT_N'},
      'power', pos=(PX, 34.0), r='U3', lcsc='C116509')
@@ -171,16 +171,16 @@ R('2k', 'PROT_CS', 'GND', 'power', pos=(PX + 5, 37.0))
 for i in range(2):
     part('Q', 'beepboop:FS8205A', 'Package_SO:TSSOP-8_4.4x3mm_P0.65mm', 'FS8205A',
          {'1': 'PROT_D', '8': 'PROT_D', '2': 'BATT_N', '3': 'BATT_N', '4': 'PROT_OD', '5': 'PROT_OC', '6': 'GND', '7': 'GND'},
-         'power', pos=(PX - 3.5 + 7 * i, 40.0), rot=90, r=f'Q{3+i}', lcsc='C32254', note='two in parallel')
+         'power', pos=(PX - 3.5 + 7 * i, 40.0), rot=90, r=f'Q{3+i}', lcsc='C5148694', note='two in parallel')
 
 # --- soft power: latching LED pushbutton -> buck EN, Pi can hold power until halt ---
 part('J', 'Connector_Generic:Conn_01x04', 'Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical', 'POWER SW',
      {'1': 'VBAT', '2': 'SW_OUT', '3': 'PWR_LED', '4': 'GND'}, 'power', pos=(PX, 19.0), rot=0, side='B', r='J11',
      note='12 mm latching pushbutton: C=1, NO=2, LED+=3, LED-=4')
 R('0', '+5V', 'PWR_LED', 'power', pos=(PX + 6.0, 16.5), note='LED ring has its own resistor (3-6 V); fit 100-330R for a bare LED')
-part('D', 'Diode:1N4148W', 'Diode_SMD:D_SOD-123', '1N4148W', {'1': 'EN_SW', '2': 'SW_OUT'}, 'power', pos=(PX - 6.0, 20.0), rot=90)
+part('D', 'Diode:1N4148W', 'Diode_SMD:D_SOD-123', '1N4148W', {'1': 'EN_SW', '2': 'SW_OUT'}, 'power', pos=(PX - 6.0, 20.0), rot=90, lcsc='C81598')
 R('100k', 'EN_SW', 'BUCK_EN', 'power', pos=(PX - 6.0, 24.5), rot=90)
-part('D', 'Diode:1N4148W', 'Diode_SMD:D_SOD-123', '1N4148W', {'1': 'BUCK_EN', '2': 'PWR_HOLD'}, 'power', pos=(PX + 6.0, 24.5), rot=90)
+part('D', 'Diode:1N4148W', 'Diode_SMD:D_SOD-123', '1N4148W', {'1': 'BUCK_EN', '2': 'PWR_HOLD'}, 'power', pos=(PX + 6.0, 24.5), rot=90, lcsc='C81598')
 R('47k', 'BUCK_EN', 'GND', 'power', pos=(PX - 6.0, 28.5), rot=90)
 R('100k', 'SW_OUT', 'PWR_SW_SENSE', 'power', pos=(PX + 6.0, 20.0), rot=90)
 R('47k', 'PWR_SW_SENSE', 'GND', 'power', pos=(PX + 6.0, 28.5), rot=90)
@@ -189,13 +189,13 @@ R('47k', 'PWR_SW_SENSE', 'GND', 'power', pos=(PX + 6.0, 28.5), rot=90)
 BX, BY = 120.65, 33.0     # free spot where the piano has no black key between E and F
 part('U', 'Regulator_Switching:TPS565208', 'Package_TO_SOT_SMD:SOT-23-6', 'TPS565208',
      {'1': 'GND', '2': 'BUCK_SW', '3': 'VBAT', '4': 'BUCK_FB', '5': 'BUCK_EN', '6': 'BUCK_BST'},
-     'power', pos=(BX - 4.0, BY + 9.0), r='U4', mpn='TPS565208DDCR', lcsc='C2069296')
+     'power', pos=(BX - 4.0, BY + 9.0), r='U4', mpn='TPS565208DDCR', lcsc='C2650336')
 C('10u', 'VBAT', 'GND', 'power', pos=(BX - 8.0, BY + 12.0), fp=FP_C12)
 C('10u', 'VBAT', 'GND', 'power', pos=(BX - 8.0, BY + 8.5), fp=FP_C12)
 C('100n', 'VBAT', 'GND', 'power', pos=(BX - 8.0, BY + 5.5))
 C('100n', 'BUCK_BST', 'BUCK_SW', 'power', pos=(BX - 4.0, BY + 13.0))
 part('L', 'Device:L', 'Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm', '3.3uH 6A', {'1': 'BUCK_SW', '2': '+5V'},
-     'power', pos=(BX + 3.5, BY + 9.0), mpn='Bourns SRP7028A-3R3M (or eq.)')
+     'power', pos=(BX + 3.5, BY + 9.0), mpn='Bourns SRP7028A-3R3M', lcsc='C913186')
 R('56k', '+5V', 'BUCK_FB', 'power', pos=(BX - 4.0, BY + 4.0), note='Vout = 0.76*(1+56/10) = 5.02 V')
 R('10k', 'BUCK_FB', 'GND', 'power', pos=(BX - 4.0, BY + 1.5))
 for i in range(3):
@@ -222,7 +222,7 @@ R('33k', 'ADC_VBAT', 'GND', 'power', pos=(BX + 6.0, BY + 1.5))
 C('100n', 'ADC_VBAT', 'GND', 'power', pos=(BX + 9.0, BY + 1.5))
 
 # power LED on 5 V (bottom side, debug)
-part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'PWR (green)', {'1': 'GND', '2': 'PWR5_LED_A'}, 'power', pos=(BX + 9.0, BY - 3.0))
+part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'PWR (white)', {'1': 'GND', '2': 'PWR5_LED_A'}, 'power', pos=(BX + 9.0, BY - 3.0), lcsc='C2290')
 R('2.2k', '+5V', 'PWR5_LED_A', 'power', pos=(BX + 9.0, BY - 5.5))
 
 # =====================================================================
@@ -251,7 +251,7 @@ part('U', 'MCU_RaspberryPi:RP2040', 'Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3
      pos=(MX, MY), rot=0, r='U7', lcsc='C2040')
 part('U', 'Memory_Flash:W25Q16JVSS', 'Package_SO:SOIC-8_5.3x5.3mm_P1.27mm', 'W25Q16JVSSIQ',
      {'1': 'QSPI_SS', '2': 'QSPI_SD1', '3': 'QSPI_SD2', '4': 'GND', '5': 'QSPI_SD0', '6': 'QSPI_SCLK', '7': 'QSPI_SD3', '8': '+3V3'},
-     'mcu', pos=(MX - 9.0, MY), rot=90, r='U8', mpn='W25Q16JVSSIQ')
+     'mcu', pos=(MX - 9.0, MY), rot=90, r='U8', mpn='W25Q16JVSSIQ', lcsc='C131025')
 C('100n', '+3V3', 'GND', 'mcu', pos=(MX - 9.0, MY + 5.0))
 part('Y', 'Device:Crystal_GND24', 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm', '12MHz',
      {'1': 'RP_XIN', '3': 'RP_XTAL', '2': 'GND', '4': 'GND'}, 'mcu', pos=(MX + 7.5, MY - 5.0), r='Y1', mpn='ABM8-272-T3 (or eq.)')
@@ -268,10 +268,10 @@ C('100n', 'RP_RUN', 'GND', 'mcu', pos=(MX - 2.0, MY + 8.0))
 R('10k', 'QSPI_SS', '+3V3', 'mcu', pos=(MX - 12.5, MY - 4.0), dnp=True)
 R('1k', 'QSPI_SS', 'BOOTSEL', 'mcu', pos=(MX - 12.5, MY + 4.0))
 part('SW', 'Switch:SW_Push', 'Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2', 'BOOTSEL', {'1': 'BOOTSEL', '2': 'GND'},
-     'mcu', pos=(MX - 13.0, MY + 8.5), r='SW31')
+     'mcu', pos=(MX - 13.0, MY + 8.5), r='SW31', mpn='KMR221GLFS', lcsc='C72443')
 R('27', 'RP_USB_DP', 'USB_DP', 'mcu', pos=(MX - 5.0, MY - 8.5))
 R('27', 'RP_USB_DN', 'USB_DN', 'mcu', pos=(MX - 2.0, MY - 8.5))
-part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'RP (blue)', {'1': 'GND', '2': 'RP_LED_A'}, 'mcu', pos=(MX + 8.0, MY + 8.0))
+part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'RP (red)', {'1': 'GND', '2': 'RP_LED_A'}, 'mcu', pos=(MX + 8.0, MY + 8.0), lcsc='C2286')
 R('1k', 'RP_LED', 'RP_LED_A', 'mcu', pos=(MX + 8.0, MY + 5.5))
 
 # =====================================================================
@@ -306,13 +306,13 @@ for e, ex in enumerate(ENC_X):
 # style overlays apply; plain "hifiberry-dacplus" works for DAC only.
 # =====================================================================
 AX, AY = 134.0, 82.0
-part('U', 'Audio:PCM5122PW', 'Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm', 'PCM5122PW',
+part('U', 'Audio:PCM5122PW', 'Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm', 'PCM5142PW',
      {'1': '+3V3A', '2': 'DAC_CAPP', '3': 'GND', '4': 'DAC_CAPM', '5': 'DAC_VNEG', '6': 'DAC_OUTL', '7': 'DAC_OUTR',
       '8': '+3V3A', '9': 'GND', '10': 'DAC_VCOM', '11': 'I2C_SDA', '12': 'I2C_SCL', '13': None, '14': None,
       '15': 'OSC44_EN', '16': 'DAC_ADR2', '17': 'DAC_MODE1', '18': 'DAC_MODE2', '19': 'OSC48_EN', '20': 'MCLK',
       '21': 'I2S_BCK', '22': 'I2S_DAC', '23': 'I2S_LRCK', '24': 'DAC_ADR1', '25': 'DAC_XSMT', '26': 'DAC_LDOO',
       '27': 'GND', '28': '+3V3'},
-     'audio', pos=(AX, AY), rot=90, r='U9', mpn='PCM5122PWR', note='I2C address 0x4D (ADR1=1, ADR2=0), master mode')
+     'audio', pos=(AX, AY), rot=90, r='U9', mpn='PCM5142PWR', lcsc='C180370', note='Pin- and register-compatible PCM5122 (in stock at JLC). '+'I2C address 0x4D (ADR1=1, ADR2=0), master mode')
 C('2.2u', 'DAC_CAPP', 'DAC_CAPM', 'audio', pos=(AX - 6.0, AY + 4.0))
 C('2.2u', 'DAC_VNEG', 'GND', 'audio', pos=(AX - 3.0, AY + 4.0))
 C('10u', '+3V3A', 'GND', 'audio', pos=(AX + 0.0, AY + 4.5))
@@ -334,12 +334,12 @@ R('470', 'DAC_OUTR', 'HP_R', 'audio', pos=(AX - 3.0, AY + 7.5))
 C('2.2n', 'HP_L', 'GND', 'audio', pos=(AX - 6.0, AY + 10.0))
 C('2.2n', 'HP_R', 'GND', 'audio', pos=(AX - 3.0, AY + 10.0))
 # master clocks: 22.5792 MHz (44.1k family, PCM5122 GPIO3) / 24.576 MHz (48k family, GPIO6), tri-state outputs tied
-for i, (f, en) in enumerate([('22.5792MHz', 'OSC44_EN'), ('24.576MHz', 'OSC48_EN')]):
+for i, (f, en, xl) in enumerate([('22.5792MHz', 'OSC44_EN', 'C2901572'), ('24.576MHz', 'OSC48_EN', 'C2901574')]):
     ox = AX + 12.0
     oy = AY - 4.0 + 7.0 * i
     part('X', 'Oscillator:ASE-xxxMHz', 'Oscillator:Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm', f,
          {'1': en, '2': 'GND', '3': f'OSC{i+1}_OUT', '4': '+3V3'}, 'audio', pos=(ox, oy), r=f'X{i+1}',
-         mpn='3.2x2.5 CMOS oscillator with OE/tri-state, 3.3 V')
+         mpn=f'SX3M{f[:-3]}M20F30TNN (3225 CMOS, OE)', lcsc=xl)
     C('100n', '+3V3', 'GND', 'audio', pos=(ox + 4.0, oy))
     R('33', f'OSC{i+1}_OUT', 'MCLK', 'audio', pos=(ox, oy + 3.0))
     R('100k', en, 'GND', 'audio', pos=(ox - 4.0, oy))
@@ -348,7 +348,7 @@ ADX, ADY = 160.0, 80.0
 part('U', 'beepboop:PCM1808', 'Package_SO:TSSOP-14_4.4x5mm_P0.65mm', 'PCM1808PW',
      {'1': 'ADC_VREF', '2': 'GND', '3': '+5VA', '4': '+3V3', '5': 'GND', '6': 'MCLK', '7': 'I2S_LRCK', '8': 'I2S_BCK',
       '9': 'ADC_DOUT', '10': 'GND', '11': 'GND', '12': 'GND', '13': 'ADC_VINL', '14': 'ADC_VINR'},
-     'audio', pos=(ADX, ADY), rot=90, r='U10', mpn='PCM1808PWR')
+     'audio', pos=(ADX, ADY), rot=90, r='U10', mpn='PCM1808PWR', lcsc='C55513')
 C('10u', 'ADC_VREF', 'GND', 'audio', pos=(ADX - 5.0, ADY - 4.0))
 C('100n', 'ADC_VREF', 'GND', 'audio', pos=(ADX - 2.0, ADY - 4.0))
 C('10u', '+5VA', 'GND', 'audio', pos=(ADX + 1.0, ADY - 4.0))
