@@ -27,11 +27,13 @@ fi
 
 # Text console off the PiTFT from the start: fbcon=map:1 puts it on fb1 (HDMI, when there is
 # one) instead of fb0 (the PiTFT); no blinking cursor. The splash also moves/unbinds it at runtime.
+# plymouth.enable=0: Raspberry Pi OS's own splash (Plymouth) would draw on the PiTFT at boot
+# and again at power-off.
 if [ -f "$cmdline" ]; then
     cp -n "$cmdline" "$cmdline.before-beepboop"
-    line=$(head -n1 "$cmdline" | sed -E 's/ ?fbcon=map:[0-9]+//g; s/ ?vt\.global_cursor_default=[0-9]+//g')
-    printf '%s fbcon=map:1 vt.global_cursor_default=0\n' "$line" > "$cmdline"
-    echo "   $cmdline: fbcon=map:1 vt.global_cursor_default=0 (backup: $cmdline.before-beepboop)"
+    line=$(head -n1 "$cmdline" | sed -E 's/ ?fbcon=map:[0-9]+//g; s/ ?vt\.global_cursor_default=[0-9]+//g; s/ ?plymouth\.enable=[0-9]+//g')
+    printf '%s fbcon=map:1 vt.global_cursor_default=0 plymouth.enable=0\n' "$line" > "$cmdline"
+    echo "   $cmdline: fbcon=map:1 vt.global_cursor_default=0 plymouth.enable=0 (backup: $cmdline.before-beepboop)"
 fi
 
 systemctl daemon-reload

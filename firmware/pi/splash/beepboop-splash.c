@@ -7,8 +7,9 @@
  * first screen over it.
  *
  * Without an image it draws a built-in screen: the green BEEPBOOP 14-segment logo
- * and the unit name, with a segment "busy" bar that sweeps until an
- * `otto` process exists. It then draws a last frame ("STARTING OTTO") and exits.
+ * and the unit name, with a segment "busy" bar that sweeps (reading "STARTING OTTO"
+ * once an `otto` process exists) until OTTO's first frame shows up in the
+ * framebuffer, then exits without touching the screen again.
  *
  * Only libc (+ the bundled public-domain stb_image.h for PNG), so it starts in a
  * few milliseconds on a Pi 2B.
@@ -253,7 +254,8 @@ static void draw_static(void) {
 }
 
 /* Busy bar: a bright cell sweeping back and forth with a fading tail. */
-static void draw_bar(int frame, int final) {
+/* final: 0 sweeping, 1 full bar "STARTING OTTO", 2 "NO OTTO". otto: sweeping, OTTO is loading. */
+static void draw_bar(int frame, int final, int otto) {
     const float total = BAR_N * BAR_CW + (BAR_N - 1) * BAR_GAP;
     const float x0 = (W - total) / 2;
     fill_rect(0, BAR_Y - 2, W, STATUS_Y + F_STATUS.h + 3, C_BG, 1);
@@ -270,7 +272,7 @@ static void draw_bar(int frame, int final) {
         }
         if (a > 0) fill_rect(x, BAR_Y, x + BAR_CW, BAR_Y + BAR_H, final ? C_MINT : C_GREEN, a);
     }
-    seg_text_c(W / 2.f, STATUS_Y, &F_STATUS, final == 2 ? "NO OTTO - SEE MANUAL" : final ? "STARTING OTTO" : "BOOTING",
+    seg_text_c(W / 2.f, STATUS_Y, &F_STATUS, final == 2 ? "NO OTTO - SEE MANUAL" : final || otto ? "STARTING OTTO" : "BOOTING",
                final == 2 ? C_RED : C_MID, 0);
 }
 
@@ -474,7 +476,7 @@ int main(int argc, char **argv) {
     }
     if (!have_image) draw_static();
     if (ppm) {
-        if (!have_image) draw_bar(frame, final);
+        if (!have_image) draw_bar(frame, final, 0);
         return write_ppm(ppm);
     }
 
@@ -503,19 +505,41 @@ int main(int argc, char **argv) {
         fb_blit(&fb, 0, H);
         return 0;
     }
-    double t0 = now();
-    draw_bar(0, 0);
+    /* Keep sweeping until OTTO actually draws (it starts several seconds before its first
+     * frame on a Pi 2B). OTTO's first frame is spotted by watching a few framebuffer rows
+     * outside the bar for changes; then we stop without touching the screen again. */
+    static const int probe_rows[] = {20, 70, 130, 215};
+    enum { NPROBE = sizeof probe_rows / sizeof probe_rows[0] };
+    static uint8_t probe[NPROBE][W * 4];
+    size_t row_bytes = (size_t)fb.var.xres * (fb.var.bits_per_pixel / 8);
+    if (row_bytes > sizeof probe[0]) row_bytes = sizeof probe[0];
+    uint8_t *rows[NPROBE];
+    for (int i = 0; i < NPROBE; i++)
+        rows[i] = fb.mem + (size_t)(probe_rows[i] * fb.var.yres / H + fb.var.yoffset) * fb.fix.line_length +
+                  (size_t)fb.var.xoffset * (fb.var.bits_per_pixel / 8);
+
+    double t0 = now(), otto_since = 0;
+    int otto = 0;
+    draw_bar(0, 0, 0);
     fb_blit(&fb, 0, H);
+    for (int i = 0; i < NPROBE; i++) memcpy(probe[i], rows[i], row_bytes);
     for (int f = 1; !stop; f++) {
         usleep(70 * 1000); /* ~14 fps: plenty for a sweep, light on a Pi 2B over SPI */
-        if (!hold && f % 4 == 0) {
-            if (otto_running()) { final = 1; break; }
-            if (now() - t0 > timeout) { final = 2; break; }
+        if (!hold) {
+            for (int i = 0; i < NPROBE; i++)
+                if (memcmp(probe[i], rows[i], row_bytes)) return 0; /* OTTO is drawing */
+            if (f % 4 == 0) {
+                if (!otto && otto_running()) otto = 1, otto_since = now();
+                if (!otto && now() - t0 > timeout) { final = 2; break; }
+                /* OTTO running but never drew (no screen, or it hung): leave the full bar */
+                if (otto && now() - otto_since > 60) { final = 1; break; }
+            }
         }
-        draw_bar(f, 0);
+        draw_bar(f, 0, otto);
         fb_blit(&fb, BAR_Y - 2, STATUS_Y + (int)F_STATUS.h + 3);
     }
-    draw_bar(0, final ? final : 1);
+    if (stop) return 0; /* stopped from outside: OTTO may own the screen, don't paint */
+    draw_bar(0, final, 0);
     fb_blit(&fb, BAR_Y - 2, STATUS_Y + (int)F_STATUS.h + 3);
     return 0;
 }

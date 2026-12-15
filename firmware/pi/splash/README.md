@@ -10,13 +10,14 @@ Shows a picture on the PiTFT from the moment its driver loads until OTTO draws i
   `fb_ili9340` in systemd-modules-load, ahead of udev's coldplug, so the panel exists sooner.
 - `beepboop-splash.c`: moves the text console (fbcon) off the panel, then paints
   `/etc/beepboop/splash.png` and exits. Without a picture it draws the built-in screen (green
-  14-segment BEEPBOOP logo and unit name) and sweeps a busy bar until an `otto` process exists, then
-  shows *STARTING OTTO* and exits. The framebuffer keeps the last frame until OTTO overwrites it.
+  14-segment BEEPBOOP logo and unit name) and sweeps a busy bar (*BOOTING*, then *STARTING OTTO*
+  once an `otto` process exists) until it sees OTTO's first frame land in the framebuffer (a few
+  probe rows outside the bar change), then exits without drawing again.
   Only libc plus the bundled public-domain `stb_image.h` (PNG only).
 - `beepboop-splash.armhf`: static, stripped build of the above (runs on any Pi with an armhf-capable
   userland). Rebuild with `./build.sh` (needs `gcc-arm-linux-gnueabihf`).
 - `install-splash.sh [FILE.png]`: installs binary, unit and module list, adds
-  `fbcon=map:1 vt.global_cursor_default=0` to `cmdline.txt` (backup `cmdline.txt.before-beepboop`),
+  `fbcon=map:1 vt.global_cursor_default=0 plymouth.enable=0` to `cmdline.txt` (backup `cmdline.txt.before-beepboop`),
   and removes the first version's udev rule and `beepboop-splash@.service`. Called by `../install.sh`.
 - `splash.png` (optional): if present it is installed as `/etc/beepboop/splash.png`.
 

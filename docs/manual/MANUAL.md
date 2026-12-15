@@ -463,9 +463,9 @@ use it.
 As soon as the screen driver loads (it is loaded early, from `/etc/modules-load.d/beepboop-splash.conf`),
 `/usr/local/bin/beepboop-splash` paints the boot screen. With no
 picture installed it draws the built-in one below: the green 14-segment logo and the unit name, with
-a bar that sweeps while Linux boots. When OTTO starts, the bar fills and reads
-*STARTING OTTO*; that frame stays until OTTO draws its first screen. If OTTO hasn't started after
-two minutes it reads *NO OTTO - SEE MANUAL* (see Troubleshooting).
+a bar that sweeps while Linux boots. Once OTTO is starting it reads *STARTING OTTO* and keeps
+sweeping until OTTO draws its first screen. If OTTO hasn't started after two minutes it reads
+*NO OTTO - SEE MANUAL* (see Troubleshooting).
 
 ![Built-in boot screen](img/splash-builtin.png)
 
@@ -478,9 +478,10 @@ sudo cp my-splash.png /etc/beepboop/splash.png     # back to the built-in screen
 sudo systemctl start beepboop-splash                # preview it now (OTTO redraws over it)
 ```
 
-The Linux text console is kept off the screen: `cmdline.txt` has `fbcon=map:1
-vt.global_cursor_default=0` (the console goes to HDMI when there is one), and the splash moves or
-unbinds it again at start in case the screen ends up as a different framebuffer.
+The Linux text console and Raspberry Pi OS's own splash (Plymouth) are kept off the screen:
+`cmdline.txt` has `fbcon=map:1 vt.global_cursor_default=0 plymouth.enable=0` (the console goes to
+HDMI when there is one), and the splash moves or unbinds the console again at start in case the
+screen ends up as a different framebuffer.
 
 A picture is painted once and the program exits, so it costs nothing after boot. Files:
 `firmware/pi/splash/` in the beepboop repo; a picture saved there as `splash.png` ships in the
