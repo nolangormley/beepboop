@@ -24,7 +24,7 @@ def draw(mirror, fname, title):
         xs = [fx(k["x"]) for k in ks]
         lo, hi = min(xs) - u * 0.47, max(xs) + u * 0.47
         ax.add_patch(Rectangle((lo, y0 + 1), hi - lo, y1 - y0 - 2, fc="#000" if c % 2 else "#fff", alpha=0.09, ec="#888", ls="--", lw=1))
-        ax.text((lo + hi) / 2, y0 - 4, "C%d  GP%d (pin %d)" % (c, COL_GP[c], GP_PIN[COL_GP[c]]), ha="center", va="top", fontsize=12, color="#444")
+        ax.text((lo + hi) / 2, y0 - 4, "C%d  GP%d" % (c, COL_GP[c]), ha="center", va="top", fontsize=12, color="#444")
     # row wires: through the keys in column order, slightly offset so they sit where the diodes are
     for r in range(5):
         ks = sorted([k for k in keys if k["row"] == r], key=lambda k: fx(k["x"]))
@@ -36,12 +36,12 @@ def draw(mirror, fname, title):
         ax.add_patch(FancyBboxPatch((x - 7, y - 7), 14, 14, boxstyle="round,pad=0.4,rounding_size=1.5",
                                     fc=RC[r], ec="#222", lw=1.2, alpha=0.9, zorder=5))
         ax.text(x, y + 1.6, k["name"], ha="center", va="center", fontsize=15, fontweight="bold", color="white", zorder=6)
-        ax.text(x, y - 3.8, "R%d C%d" % (r, k["col"]), ha="center", va="center", fontsize=9.5, color="white", zorder=6)
+        ax.text(x, y - 3.8, "GP%d·GP%d" % (ROW_GP[r], COL_GP[k["col"]]), ha="center", va="center", fontsize=9.5, color="white", zorder=6)
     # legend
     lx = x0; ly = y1 + 8
     for r in range(5):
         ax.add_patch(Rectangle((lx + r * 50, ly), 8, 6, fc=RC[r], ec="#222"))
-        ax.text(lx + r * 50 + 10, ly + 3, "R%d %s  GP%d (pin %d)" % (r, RN[r], ROW_GP[r], GP_PIN[ROW_GP[r]]), va="center", fontsize=12)
+        ax.text(lx + r * 50 + 10, ly + 3, "R%d %s  GP%d" % (r, RN[r], ROW_GP[r]), va="center", fontsize=12)
     ax.text(x0, ly + 16, title, fontsize=17, fontweight="bold")
     note = ("ROW2COL: column wire joins the diode band ends (1N4148, black band toward the column); row wire joins the free switch pins. "
             "Columns are the dashed bands. Take each wire to the Pico from wherever is closest.")

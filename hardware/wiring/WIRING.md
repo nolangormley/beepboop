@@ -22,13 +22,17 @@ Row-coloured versions, easier to follow at the bench. Each row is one colour, dr
 - **F1-F7**: back function row.
 
 ## Matrix
-| | **C0** GP7 (pin 10) | **C1** GP8 (pin 11) | **C2** GP9 (pin 12) | **C3** GP10 (pin 14) | **C4** GP11 (pin 15) | **C5** GP12 (pin 16) |
+| | **C0** GP12 | **C1** GP11 | **C2** GP10 | **C3** GP9 | **C4** GP8 | **C5** GP7 |
 |---|---|---|---|---|---|---|
-| **R0** GP2 (pin 4) | L1 | C | E | G | B | D' |
-| **R1** GP3 (pin 5) | L2 | D | F | A | C' | E' |
-| **R2** GP4 (pin 6) | L3 | C# | D# | F# | A# | C#' |
-| **R3** GP5 (pin 7) | L4 | L6 | F2 | G# | F5 | D#' |
-| **R4** GP6 (pin 9) | L5 | F1 | F3 | F4 | F6 | F7 |
+| **R0** GP2 | L1 | C | E | G | B | D' |
+| **R1** GP3 | L2 | D | F | A | C' | E' |
+| **R2** GP4 | L3 | C# | D# | F# | A# | C#' |
+| **R3** GP5 | L4 | L6 | F2 | G# | F5 | D#' |
+| **R4** GP6 | L5 | F1 | F3 | F4 | F6 | F7 |
+
+**As built (2026-12-08):** the column wires run in the opposite order to the first plan: C0 (the L-key band) is on GP12 and C5 (the E'/D' band) is on GP7.
+The firmware (`keyboard.json`) and these diagrams follow the board as built.
+Each key in the diagrams is labelled with its row and column GP pins.
 
 The columns are six left-to-right bands of 5 neighbouring keys, so every column wire is short. Each band has exactly two front-row keys, which become R0 and R1. The front row therefore has two row wires running side by side, and R3 steps between the middle and back rows. Follow the R/C label printed on each key in the diagram.
 
@@ -54,7 +58,7 @@ In the firmware, the columns are outputs driven low one at a time, and the rows 
 | Signal | GPIO | Pico pin |
 |---|---|---|
 | R0-R4 | GP2, GP3, GP4, GP5, GP6 | 4, 5, 6, 7, 9 |
-| C0-C5 | GP7, GP8, GP9, GP10, GP11, GP12 | 10, 11, 12, 14, 15, 16 |
+| C0-C5 | GP12, GP11, GP10, GP9, GP8, GP7 | 16, 15, 14, 12, 11, 10 |
 | Encoder 1 (leftmost, next to the screen) CLK / DT / SW | GP13 / GP14 / GP15 | 17 / 19 / 20 |
 | Encoder 2 CLK / DT / SW | GP16 / GP17 / GP18 | 21 / 22 / 24 |
 | Encoder 3 CLK / DT / SW | GP19 / GP20 / GP21 | 25 / 26 / 27 |

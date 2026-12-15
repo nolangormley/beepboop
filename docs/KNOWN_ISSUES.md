@@ -17,3 +17,5 @@
   `otto-run.sh` finds either one by name, so the framebuffer number doesn't matter.
 - **PiTFT on DMTR-1 (2026-12-09):** works, but shows one stuck vertical line at a fixed column, also before the Pi boots: a panel or flex-bond defect, not wiring or software.
   The panel is `/dev/fb0` on some boots and `/dev/fb1` on others; `otto-run.sh` finds it by driver name.
+- **Matrix columns are mirrored (fixed in firmware, 2026-12-08):** the column wires were soldered in mirror order from the solder side, so C0 (L-keys) is on GP12 and C5 on GP7.
+  `keyboard.json` lists the columns as GP12..GP7, and WIRING.md and the diagrams show the board as built.
