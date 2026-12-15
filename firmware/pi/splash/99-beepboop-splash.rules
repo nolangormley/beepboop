@@ -1,0 +1,3 @@
+# BEEPBOOP: paint the boot splash as soon as the PiTFT framebuffer exists.
+# Same driver names otto-run.sh looks for (fbtft fb_ili9340, or the DRM tinydrm drivers).
+ACTION=="add", SUBSYSTEM=="graphics", KERNEL=="fb[0-9]*", ATTR{name}=="*ili9340*|*mi0283qt*|*yx240qv29*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="beepboop-splash@%k.service"

@@ -6,3 +6,4 @@ Pi-side software for BEEPBOOP, outside OTTO itself.
 - `otto-run.sh`: finds the PiTFT framebuffer by driver name, sets the JustBoom as audio output, and starts OTTO from `/opt/beepboop/otto`.
 - `beepboop-otto.service`: runs `otto-run.sh` with RT priority limits; `@USER@` is filled in by `install.sh`.
 - `make-bundle.sh` (build machine) packs binary, OTTO resources/data and these files; `install.sh` (Pi) installs them, sets `config.txt` and enables both services.
+- `splash/`: boot splash on the PiTFT (`beepboop-splash.c`, static armhf build committed as `beepboop-splash.armhf`, rebuilt with `splash/build.sh`). A udev rule starts `beepboop-splash@fbN.service` when the PiTFT framebuffer appears; it paints `/etc/beepboop/splash.png` (or a built-in screen) and exits once OTTO is running.

@@ -13,6 +13,7 @@ mkdir -p "$work/beepboop/otto" "$work/beepboop/pi"
 cp "$bin" "$work/beepboop/otto/otto"
 cp -r "$otto/resources" "$otto/data" "$work/beepboop/otto/"
 cp "$pi/beepboop-keys.py" "$pi/beepboop-keys.service" "$pi/beepboop-otto.service" "$pi/otto-run.sh" "$work/beepboop/pi/"
+cp -r "$pi/splash" "$work/beepboop/pi/"
 cp "$pi/install.sh" "$work/beepboop/"
 COPYFILE_DISABLE=1 tar -czf beepboop-pi-bundle.tar.gz -C "$work" beepboop
 echo "wrote beepboop-pi-bundle.tar.gz"

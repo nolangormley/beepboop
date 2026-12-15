@@ -1,0 +1,15 @@
+[Unit]
+Description=BEEPBOOP boot splash on /dev/%I
+# Started by 99-beepboop-splash.rules as soon as the PiTFT framebuffer appears,
+# long before OTTO, so no default (late) ordering.
+DefaultDependencies=no
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/beepboop-splash /dev/%I
+Nice=10
+
+[Install]
+# enabled through the udev rule, nothing to install
