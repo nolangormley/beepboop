@@ -11,10 +11,18 @@ This unit is **DMTR-1**.
 |---|---|
 | [`otto/`](otto) | OTTO, as a git submodule of [nolangormley/otto-pi](https://github.com/nolangormley/otto-pi). All synth/UI code, the Pi 2B cross-build and its `BUILD.md` live there. |
 | [`hardware/case/`](hardware/case) | 3D-printed enclosure: OpenSCAD sources, STLs, renders, print and assembly notes. |
+| [`hardware/pcb/`](hardware/pcb) | Main board (KiCad 9, draft): Pi HAT-style carrier with the key matrix, RP2040 (QMK), PCM5122 DAC + PCM1808 ADC + speaker amp, 2S USB-C charging. |
 | [`hardware/wiring/`](hardware/wiring) | Key matrix (5x6, ROW2COL), encoder and Pico GPIO plan, `matrix.json` / `matrix.csv`. |
 | [`hardware/reference/`](hardware/reference) | Third-party board files (Adafruit PiTFT 2.2" rev B, CC BY-SA). |
-| [`firmware/pico/`](firmware/pico) | Pico firmware (QMK) for the key matrix and encoders (draft). |
+| [`firmware/pico/`](firmware/pico) | Pico firmware (QMK) for the key matrix and encoders. |
+| [`firmware/pi/`](firmware/pi) | Pi-side service that turns the Pico's serial key frames into a virtual keyboard. |
 | [`docs/`](docs) | Project docs: optimization plan, known issues, repo admin scripts. |
+
+## User manual
+
+[`docs/manual/MANUAL.md`](docs/manual/MANUAL.md) (printable: [`BEEPBOOP-manual.pdf`](docs/manual/BEEPBOOP-manual.pdf)):
+controls and keymap, every screen, power and battery, wiring diagrams, software, troubleshooting,
+known issues and the TODO list.
 
 ## Getting started
 
@@ -44,13 +52,13 @@ cd otto && git fetch && git checkout origin/pi2/cross-build && cd ..
 git add otto && git commit -m "otto: bump to <sha>"
 ```
 
-## Status
+## Status (December 2026)
 
 1. Desktop build: done
 2. Pi 2B build and audio through the JustBoom DAC: done
-3. Screen (PiTFT 2.2" on /dev/fb1): in progress
-4. Pico firmware: QMK draft in firmware/pico/qmk (not compiled yet)
-5. Case and docs: case v3.7 printing
+3. Screen (PiTFT 2.2" on /dev/fb1): done
+4. Pico firmware: QMK, keys and encoders over the serial link to the Pi: working
+5. Case and docs: case v3.20 built; speaker / headphone wiring in progress; user manual in `docs/manual/`
 
 ## Credits and licence
 

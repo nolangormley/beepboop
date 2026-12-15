@@ -54,19 +54,24 @@ module mx_switch_cap() {
 // origin = centre of the speaker face, box hangs down
 module speaker_box() {
     translate([-spk_body[0] / 2, -spk_body[1] / 2, -spk_body[2]]) cube(spk_body);
-    for (s = [-1, 1]) translate([-spk_tab_w / 2, s > 0 ? spk_body[1] / 2 : -spk_tab_pitch / 2 - 3.5, -spk_tab_z - 1.5])
-        cube([spk_tab_w, spk_tab_pitch / 2 + 3.5 - spk_body[1] / 2, 1.5]);
+    translate([0, 0, -0.5]) cylinder(d = spk_driver_d, h = 0.5);
+    // mounting ears past each 30.5 mm end
+    for (s = [-1, 1]) translate([s * spk_ear_off - spk_ear[1] / 2, s > 0 ? spk_body[1] / 2 - 0.01 : -spk_body[1] / 2 - spk_ear[0] + 0.01, -spk_tab_z - spk_ear[2]])
+        difference() {
+            cube([spk_ear[1], spk_ear[0], spk_ear[2]]);
+            translate([spk_ear[1] / 2, s > 0 ? spk_ear_pitch / 2 - spk_body[1] / 2 : spk_ear[0] - (spk_ear_pitch / 2 - spk_body[1] / 2), -1]) cylinder(d = 2.4, h = spk_ear[2] + 2, $fn = 16);
+        }
 }
 module batt_2x18650() {
     difference() {
         cube(batt_holder);
         for (i = [0, 1]) translate([2, 1.5 + 9.75 + i * 19.5, batt_holder[2]]) rotate([0, 90, 0]) cylinder(d = 18.5, h = batt_holder[0] - 4);
     }
-    color("lightgreen") for (i = [0, 1]) translate([3.5, 1.5 + 9.75 + i * 19.5, batt_holder[2] - 3]) rotate([0, 90, 0]) cylinder(d = 18.3, h = 65);
+    color("lightgreen") for (i = [0, 1]) translate([3.5, 1.5 + 9.75 + i * 19.5, batt_holder[2] - 9.15]) rotate([0, 90, 0]) cylinder(d = 18.3, h = 65);
 }
 module charger() {
     cube(chg_pcb);
-    translate([-0.5, chg_pcb[1] / 2 - 4.5, chg_pcb[2]]) cube([7.5, 9, chg_parts_h - 1.8]);
+    translate([-chg_usbc_out, chg_pcb[1] / 2 - 4.5, chg_pcb[2]]) cube([7.5, 9, 3.2]);   // USB-C receptacle
 }
 module buck() {
     cube(buck_pcb);

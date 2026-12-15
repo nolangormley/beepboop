@@ -6,9 +6,11 @@ says what's already prepared, what you'd need to buy or change, and what's untes
 
 ## 1. Swap the Pi (3B+, 4 or 5)
 
-The case takes any 85 x 56 mm Pi without reprinting. Nothing on the outside plugs into the Pi
-directly: power comes in through the GPIO 5 V pins, audio comes from the DAC, and USB, Ethernet
-and the SD card all reach the Pi through panel-mount extensions. The step-by-step is in
+The case takes any 85 x 56 mm Pi. The Pi's USB/Ethernet end sits against the right wall behind a
+swappable printed I/O plate, like a PC motherboard: print the plate for your model
+(`io_shield_pi23.stl`, `io_shield_pi4.stl` or `io_shield_pi5.stl`). Power comes in through the GPIO
+5 V pins, audio comes from the DAC, and the Pico talks to the Pi over the header UART, so nothing
+else plugs into the Pi. The step-by-step is in
 [hardware/case/README.md, "Swapping the Pi"](../hardware/case/README.md#swapping-the-pi-2b---3b--3b--4--5).
 The short version is to lift out the DAC (the screen and power wires stay soldered to it), unscrew
 the Pi and drop the new one in.
@@ -63,8 +65,8 @@ same size class, and the wiring (B+ / BM / B- / P+ / P-) is identical.
 
 The JustBoom DAC is output-only, so there's no way to get sound in yet. Two options:
 
-- **USB audio interface:** the easiest. Plug any class-compliant USB interface into the USB
-  extension. OTTO talks to audio through RtAudio, so you pick the device on the command line just
+- **USB audio interface:** the easiest. Plug any class-compliant USB interface into one of the
+  Pi's USB ports on the I/O plate. OTTO talks to audio through RtAudio, so you pick the device on the command line just
   like the DAC.
 - **I2S ADC board:** neater, because it stays inside the case. It would share the I2S bus with the
   DAC, so look for a combined DAC+ADC HAT, or an ADC that can run as an I2S secondary alongside it.
@@ -88,7 +90,7 @@ fork. These ideas didn't make the first version:
 ## 5. Things that won't fit
 
 - **Stereo speakers:** there's only room for the one small sealed speaker in the top-left corner.
-  Over the Pi and DAC the case is full. For stereo, use headphones or the 1/4" line out.
+  Over the Pi and DAC the case is full. For stereo, use the 3.5 mm output (headphones or a line cable).
 
 ## 6. Spare inputs: the PiTFT buttons
 
@@ -99,3 +101,24 @@ adds holes and `stl/button_plungers_optional.stl` prints the plungers.) None of 
 with the DAC's I2S pins (18-21), so you can wire them up as extra inputs: a shift key, a panic
 button, or a shortcut to the tape recorder. Read them with `libgpiod`. For a key that acts like
 the others, the Pico's matrix is the better place.
+
+## 7. Replace the screen
+
+DMTR-1's panel has one stuck vertical line (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)).
+The fix is a new Adafruit PiTFT 2.2" HAT Mini Kit, product 2315, about $25: https://www.adafruit.com/product/2315.
+It's the same board, so nothing changes in software, and the mini kit ships with the header loose, which suits hand-wiring.
+
+Wire it with the same 7 wires, with the Pi off:
+
+| PiTFT pad | Signal | Pi header pin |
+|---|---|---|
+| MO | SPI MOSI | 19 |
+| CK | SPI SCLK | 23 |
+| C0 | SPI CE0 | 24 |
+| 25 | DC (GPIO25) | 22 |
+| 5v0 | 5 V, backlight | 4 |
+| GND | ground | 9 |
+| 3V3 (header pin 1) | 3.3 V logic | 1 |
+
+Leave pin 12 (GPIO18) unconnected, because the DAC uses it.
+Check the result with stage 4 of [BRINGUP.md](BRINGUP.md).

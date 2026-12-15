@@ -109,6 +109,25 @@ knob_d       = 0.70 * IN;      // placeholder knob
 // port is a panel-mount extension, so the Pi's own ports never have to line up
 // with the walls. Set pi_model to check clearances for the board you fit.
 pi_model     = "2b";           // "2b" | "3b" | "4" | "5"
+// v3.13 Pi I/O: "shield" = Pi turned so its USB/Ethernet end faces the right wall, with a
+// swappable screw-on I/O plate per Pi model (like a PC case). "ext" = old v3.3-v3.12 layout
+// (USB/Ethernet end inward, RJ45 + USB-A panel extensions on the right wall).
+pi_io          = "shield";
+shield_model   = pi_model == "4" ? "pi4" : pi_model == "5" ? "pi5" : "pi23";   // which I/O plate to print
+shield_t       = 1.6;           // plate thickness = rebate depth in the wall
+shield_port_in = 0.7;           // Pi port faces sit this far inside the case's outer face
+shield_back_gap= 5.5;           // Pi PCB back edge to the back wall's inner face (keeps the plate off the rounded corner)
+shield_margin  = 1.8;           // plate beyond the wall notch, front and back
+shield_top     = 17.0;          // notch height above the Pi PCB top (tallest port is the 16 mm USB stack)
+shield_lip_top = 7.0;           // plate above the notch (carries the 2 screws)
+// port openings per plate: [Pi-local y centre, width, height above the Pi PCB top]
+shield_ports = [
+    ["pi23", [[10.25, 16.0, 13.5], [29.0, 15.0, 16.0], [47.0, 15.0, 16.0]]],   // 2B / 3B / 3B+: Ethernet, 2x USB stacks
+    ["pi4",  [[9.0, 15.0, 16.0], [27.0, 15.0, 16.0], [45.75, 16.0, 13.5]]],    // Pi 4: USB, USB, Ethernet
+    ["pi5",  [[10.2, 16.0, 13.5], [29.1, 15.0, 16.0], [47.0, 15.0, 16.0]]]     // Pi 5: Ethernet back on the Pi 3 side // GUESS
+];
+shield_label = [["pi23", "2B-3"], ["pi4", "4"], ["pi5", "5"]];
+pi5_heatsink_h = 6.0;           // shield layout: Pi 5 runs a low stick-on heatsink, not the Active Cooler // GUESS
 pi5_cooler_h = 9.0;            // official Active Cooler above the PCB  // GUESS
 hat_standoff_tall = 17.0;      // Pi 5 + cooler: 17 mm standoffs + 40-pin booster header
 pi_wall_ports = false;         // true = old v1-v3 holes for the 2B's own power/HDMI in the back wall
@@ -127,7 +146,7 @@ pi_port_overhang = 2.0;       // USB/Ethernet past PCB edge // GUESS
 
 // ---------- JustBoom DAC HAT ----------
 hat_pcb      = [65.0, 56.5, 1.6];
-hat_standoff = pi_model == "5" ? hat_standoff_tall : 12.76 - 1.6;   // measured on the 2B: Pi PCB top to DAC PCB top = 12.76
+hat_standoff = pi_model == "5" && pi_io != "shield" ? hat_standoff_tall : 12.76 - 1.6;   // measured on the 2B: Pi PCB top to DAC PCB top = 12.76
 // Audio out: "rca" keeps the DAC's own RCA pair + 3.5 mm jack (back wall holes);
 // "panel" = both desoldered, a 1/4" TRS line out and a switched 3.5 mm headphone
 // jack panel-mounted on the back wall, wired to the DAC pads.
@@ -136,8 +155,11 @@ hat_rca_h    = 12.88;         // measured: DAC PCB to top of RCA
 hat_low_h    = 4.0;           // tallest DAC part with RCAs + 3.5 mm jack removed // GUESS
 hat_parts_h  = audio_out == "rca" ? hat_rca_h : hat_low_h;
 // panel jacks on the back wall: [hole dia, body clearance dia, body depth] (mm)
+quarter_jacks = false;   // v3.17: the 1/4" IN and OUT jacks are dropped (true brings them back)
 trs_jack     = [0.375 * IN, 19.0, 32.0];   // 1/4" TRS, open-frame (Switchcraft 12B / Neutrik NMJ type) // GUESS
-hp_jack      = [6.2, 13.0, 18.0];          // 3.5 mm stereo, switched (NC on T and R), M6 nut     // GUESS
+hp_jack      = [6.2, 13.0, 18.0];          // 3.5 mm: PJ-324M (5-pin switched stereo, M6 x ~3 mm nose + nut); [hole, body clearance, depth]
+hp_recess    = [10.0, 10.0];   // v3.17: pocket in the back wall's inside face round each 3.5 mm hole, [x, z]: clears the PJ-324M body // GUESS (body ~8 mm)
+hp_wall_left = 1.2;            // wall left in the pocket, so the ~3 mm M6 nose still takes the nut
 jack_z       = 0.55 * IN;     // centre height from the bottom
 // Back wall audio, 4 jacks (v3.10): 3.5 mm IN + 3.5 mm headphones, 1/4" IN + 1/4" line OUT.
 // Jacks under the speaker or the PiTFT's GPIO header sit low (low_jack_z) so their bodies clear them;
@@ -147,14 +169,14 @@ out35_x      = 72.0;    // 3.5 mm headphones (switched), under the screen
 in14_x       = 108.0;   // 1/4" line in, just right of the PiTFT header
 out14_x      = 135.0;   // 1/4" line out
 low_jack_z   = 12.0;
-back_boss_x  = 121.5;  back_boss_d = 7.0;   // between the 1/4" jacks (M3 insert, 1.5 mm wall)
+back_boss_x  = 121.5;  back_boss_d = quarter_jacks ? 7.0 : 8.0;   // between the 1/4" jacks (M3 insert, 1.5 mm wall)
 jack_label_h = 4.0;                          // labels engraved above each jack, 0.5 mm deep
 // RJ45 + USB-A extension sockets moved to the right wall, in front of the Pi (y centres)
 rj45_y       = 20.0;
 usbx_y       = 47.0;
 pitft_hdr    = [7.0, 58.0, 8.5];             // GPIO header under the PiTFT: x from, x to (PCB-local), height // from placeholder
 // ADC bay on the floor: snug cradle for a PCM1808-type I2S ADC breakout or a small USB audio dongle board
-adc_pcb      = [32.0, 22.0, 1.6];          // GUESS (common PCM1808 breakouts are ~30 x 20)
+adc_pcb       = [30.0, 20.0, 1.6];          // GUESS (common PCM1808 breakouts are ~30 x 20)
 adc_parts_h  = 6.0;                        // GUESS
 plug_flange  = [10.0, 1.2];                // printed blanking plug for the unused input hole
 // Jacks assumed on HAT y=0 edge (same edge as Pi HDMI)      // GUESS
@@ -178,18 +200,23 @@ plate_t       = panel_t;      // = panel thickness, so the plate sits flush
 plate_margin  = 0.20 * IN;    // plate edge beyond the key zone: front, left, right
 plate_margin_back = 1.5;      // back edge only (mm): screen PCB sits just behind
 plate_clear   = 0.25;         // gap plate <-> panel opening, per side (mm)
-plate_pad_h   = 3.5;          // screw pads hanging under the panel (mm)
-plate_pad_w   = 6.0;          // (mm)
+plate_pad_h   = 3.5;          // back screw pads (limited by the screen PCB under them) (mm)
+plate_pad_h_wall = 5.0;       // front/left/right pads: taller, run out to the wall and fuse into it (v3.13)
+plate_gusset  = 5.0;          // 45-degree gusset under each wall pad, down the wall (mm)
+plate_pad_w   = 8.0;          // front/left/right pads (mm): was 6 (1.4 mm walls round the insert), 8 gives 2.4 mm
+plate_pad_w_back = 6.0;       // back pads stay 6 (PiTFT tact switches beside them)
 plate_pad_overlap = 2.0;      // pad length fused to panel underside (mm), back pads use 1.5
 m2_csk_d      = 4.0;          // M2 countersunk head
 m2_insert_len = 3.0;          // short M2 insert, goes through the pad
 
 // ---------- speaker (sealed box, 3 W 8 ohm, JST-PH), top-left under a grille ----------
-spk_body      = [28.2, 31.0, 15.3];   // x (along case width), y, z(depth)
-spk_tab_pitch = 38.0;         // hole spacing, tabs on the 31 mm sides     // GUESS
-spk_tab_w     = 7.0;          // GUESS
-spk_tab_z     = 3.0;          // speaker face to underside-of-panel boss length // GUESS
-spk_gap       = 0.15 * IN;    // speaker cradle to screen PCB
+spk_body      = [30.5, 27.6, 15.15];  // DWEII 3 W 8 ohm cavity speaker, calipered Dec 9: x = 30.5 along the case, y = 27.6 (the ears stick out this way), z depth
+spk_ear_pitch = 37.0;                 // measured: ear holes 37 mm apart; ears at the middle of each 30.5 mm side, sticking out along the 27.6 mm axis (v3.18 fix)
+spk_ear       = [7.5, 8.0, 2.0];      // ears: [stick-out past the body end, width, thickness] // GUESS (only the hole pitch and height matter for the fit)
+spk_ear_off   = 0;                    // ears are centred (not diagonal)
+spk_tab_z     = 6.1;                  // measured: ears sit 6.1 mm back from the speaker face = boss length under the panel
+spk_driver_d  = 22.0;                 // round driver on the face; the grille covers this circle // GUESS
+spk_gap       = 1.5;          // speaker cradle to screen PCB (set so the screen stays exactly where v3.13/v3.14 had it)
 spk_cradle_h  = 8.0;  spk_cradle_t = 1.6;  spk_clear = 0.3;
 grille_hole   = 2.0;  grille_pitch = 3.2;  grille_inset = 2.5;
 
@@ -204,16 +231,28 @@ batt_holder   = [78.1, 40.0, 20.0];   // length x width x height (measured)
 // the negative end, rows 32 mm apart; the far holes are 50 mm on and 40 mm on.
 batt_holes    = [[13.35, 4.0], [13.35, 36.0], [13.35 + 50.0, 4.0], [13.35 + 40.0, 36.0]];  // rows swapped after coupon test (Dec 6): 50 mm row at the front
 batt_screw_clear = 2.4;               // M2 (or #2 self-tapper) up from below; nut in the cradle's counterbore // GUESS
+// battery retention (v3.12): two zip ties run lengthwise over each cell, down the cradle ends,
+// through floor slots and along a shallow groove under the floor. Head sits on the right end face.
+tie_slot     = [2.2, 4.6];             // floor slot [x, y] for ties up to 3.6 mm wide x 1.3 mm
+tie_t        = 1.3;                    // tie thickness over the cells // GUESS (medium 3.6 mm tie)
+tie_y        = [11.25, 30.75];           // tie centrelines from the cradle front edge, over each cell crest // GUESS (cell centres in the cradle)
+tie_gap      = 2.4;                    // slot inner edge to the cradle end
+tie_groove_d = 1.0;                    // groove depth in the floor underside
 batt_rim_h    = 2.0;
 // 2S pack (Dec 6): 2x Samsung INR18650-35E in series, 2S protection board,
 // 2S USB-C charger (IP2326), 5 V buck (TPS565201 board).
 // The boards sit in snug corner-post cradles (no screw holes needed); a dab of hot glue holds them.
-chg_pcb       = [25.0, 18.0, 1.2];    // IP2326 2S USB-C charger, USB-C on a short edge // GUESS
+chg_pcb       = [31.09, 18.14, 1.2];  // 2S USB-C charger, measured Dec 9 (thickness 1.2 GUESS); USB-C centred on the 18.14 mm end
+chg_usbc_out  = 1.39;                 // measured: USB-C shell past the board's front edge
+chg_holes     = [[5.6, (18.14 - 13.5) / 2], [5.6, (18.14 + 13.5) / 2]];   // measured: 5.6 mm from the USB-C end, 13.5 mm apart, centred
+chg_x_gap     = 0.3;                  // board's USB-C end to the left wall's inner face
 chg_parts_h   = 5.0;                  // USB-C receptacle is the tallest part          // GUESS
 chg_standoff  = 3.0;                  // cradle post height under the PCB
-buck_pcb      = [25.4, 21.1, 1.6];    // TPS565201 5 V buck board (size TBD; Pololu D36V50F5 outline kept as placeholder) // GUESS
-buck_parts_h  = 9.0;                  // inductor + terminal holes                     // GUESS
-bms_pcb       = [40.0, 7.0, 1.2];     // 2S protection strip (B+ BM B- P+ P-), ~40x7 // GUESS
+buck_pcb      = [19.45, 15.6, 1.6];   // TPS565201 5 V buck board, measured Dec 9 (thickness GUESS): no mounting holes; GND/VOUT pads on one 15.6 mm edge, GND/VIN on the other
+buck_parts_h  = 5.0;                  // inductor is the tallest part // GUESS
+buck_gap      = 6.0;                  // charger B+/B- end to buck: wire room for both boards' pads
+buck_rail     = [12.0, 1.6, 0.6];     // buck pocket rails on the pad-free edges: [length, thickness, lip over the board edge]
+bms_pcb       = [40.88, 8.0, 1.2];    // 2S protection strip (B+ BM B- P+ P-), measured Dec 10: 40.88 x 8, no mounting holes (thickness GUESS)
 bms_parts_h   = 2.5;                                                                     // GUESS
 mod_gap       = 4.0;                  // gap between module cradles (wire room)
 chg_usbc_cut  = [12.5, 7.0];          // room for a plug overmold

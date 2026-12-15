@@ -45,7 +45,7 @@ for c in range(6):
 assert len({(k["row"], k["col"]) for k in keys}) == 30
 
 ROW_GP = [2, 3, 4, 5, 6]
-COL_GP = [7, 8, 9, 10, 11, 12]
+COL_GP = [12, 11, 10, 9, 8, 7]  # as built: columns run GP12..GP7 from the L-key band
 GP_PIN = {0: 1, 1: 2, 2: 4, 3: 5, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11, 9: 12, 10: 14, 11: 15, 12: 16, 13: 17, 14: 19,
           15: 20, 16: 21, 17: 22, 18: 24, 19: 25, 20: 26, 21: 27, 22: 29, 26: 31, 27: 32, 28: 34}
 ENC_GP = [(13, 14, 15), (16, 17, 18), (19, 20, 21), (22, 26, 27)]
@@ -92,7 +92,7 @@ def draw(mirror, fname, title):
         x = X(k["x"]); y = k["y"]
         ax.add_patch(FancyBboxPatch((x - 7, y - 7), 14, 14, boxstyle="round,pad=0.3", fc="white", ec=COLORS[k["col"]], lw=2.2, zorder=3))
         ax.text(x, y + 2.6, k["name"], ha="center", va="center", fontsize=10, weight="bold", zorder=4)
-        ax.text(x, y - 3.2, "R%d C%d" % (k["row"], k["col"]), ha="center", va="center", fontsize=7.5, zorder=4)
+        ax.text(x, y - 3.2, "GP%d·GP%d" % (ROW_GP[k["row"]], COL_GP[k["col"]]), ha="center", va="center", fontsize=7.5, zorder=4)
     for c in range(6):
         ax.plot([], [], "-", color=COLORS[c], lw=3, label="C%d  (GP%d), via diodes (band to column)" % (c, COL_GP[c]))
     ax.plot([], [], "k--", lw=1.2, label="rows R0-R4 (GP2-GP6), to the free switch pins")
