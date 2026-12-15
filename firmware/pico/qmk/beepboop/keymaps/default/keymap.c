@@ -57,8 +57,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_F11,  CH0,     CH2,     CH4,     CH6,     CH8,
         _______, CH1,     CH3,     CH5,     CH7,     CH9,
         _______, KC_Z,    KC_X,    KC_C,    KC_F8,   KC_F9,
-        _______, _______, KC_F1,   KC_V,    KC_F3,   KC_F10,
-        _______, KC_8,    KC_F2,   KC_F4,   KC_F6,   KC_F7
+        _______, _______, KC_F1,   KC_V,    KC_F4,   KC_F10,
+        _______, KC_8,    KC_F2,   KC_F3,   KC_F6,   KC_F7
     )
 };
 
