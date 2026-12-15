@@ -101,7 +101,7 @@ White screen with backlight: DC (pin 22) or CE0 (pin 24) is miswired.
 ## Stage 5: Safe to switch off
 
 This adds a writable data partition for OTTO and makes the system partition read-only, so the power button can cut the power at any time.
-It rewrites the whole card, so back it up first.
+It rewrites the partition table and the start of the card, so back the card up first.
 
 1. Back up the card on the Mac (SD card reader; find the card with `diskutil list`, here `disk4`):
    ```bash
