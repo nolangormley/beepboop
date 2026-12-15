@@ -1,0 +1,16 @@
+[Unit]
+Description=BEEPBOOP OTTO synth
+After=sound.target beepboop-keys.service
+Wants=beepboop-keys.service
+
+[Service]
+User=@USER@
+SupplementaryGroups=audio input video
+ExecStart=/opt/beepboop/otto-run.sh
+Restart=on-failure
+RestartSec=2
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target
