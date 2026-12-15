@@ -144,17 +144,7 @@ evdev input part, which is otto-pi PR #11 (`pi2/evdev-input`). Since case v3.13,
 out through the I/O plate, so the Pico talks to the Pi over UART (GP0/GP1 to header pins 10/8). It
 also still sends over USB. On the Pi, [`firmware/pi/beepboop-keys.py`](../firmware/pi) turns the
 UART frames into a virtual keyboard, so OTTO sees the same keys as from a plugged-in keyboard.
-Untested on hardware.
-**Still open: how OTTO on the Pi reads those keys.** The emulator gets its keys from its desktop
-window, and the Pi build (`boards/pi2`) has no window and no input part yet.
-
-| Option | For | Against |
-|---|---|---|
-| **A. evdev controller in otto-pi.** A new `boards/parts/controller/evdev` reads the USB keyboard from `/dev/input` and reuses the emulator's key map. | QMK stays a plain keyboard. Any USB keyboard can drive OTTO on the Pi for testing. Small, self-contained C++ part. | New code in otto-pi. |
-| **B. QMK sends MIDI.** OTTO already takes MIDI in through the ALSA sequencer. | No new OTTO input code for notes. | MIDI only covers notes. The function keys and encoders need a custom mapping on both sides. |
-
-**Recommendation:** **A.** The evdev part fits next to the existing controller parts and keeps the
-QMK side trivial.
+Verified on hardware on 2026-12-14.
 
 ## 10. Custom main board
 
