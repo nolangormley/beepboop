@@ -97,12 +97,17 @@ static void link_send_keyboard(report_keyboard_t *r) {
     usb_driver->send_keyboard(r);
 }
 
-void keyboard_post_init_user(void) {
-    uart_init(115200);
+// QMK sets its USB host driver after keyboard_post_init_user, so wrap the driver from the main loop.
+void housekeeping_task_user(void) {
+    if (host_get_driver() == &link_driver) return;
     usb_driver                = host_get_driver();
     link_driver               = *usb_driver;
     link_driver.send_keyboard = link_send_keyboard;
     host_set_driver(&link_driver);
+}
+
+void keyboard_post_init_user(void) {
+    uart_init(115200);
 
     for (int i = 0; i < 4; i++) {
         gpio_set_pin_input_high(enc_sw[i]);
