@@ -145,3 +145,31 @@ out through the I/O plate, so the Pico talks to the Pi over UART (GP0/GP1 to hea
 also still sends over USB. On the Pi, [`firmware/pi/beepboop-keys.py`](../firmware/pi) turns the
 UART frames into a virtual keyboard, so OTTO sees the same keys as from a plugged-in keyboard.
 Untested on hardware.
+**Still open: how OTTO on the Pi reads those keys.** The emulator gets its keys from its desktop
+window, and the Pi build (`boards/pi2`) has no window and no input part yet.
+
+| Option | For | Against |
+|---|---|---|
+| **A. evdev controller in otto-pi.** A new `boards/parts/controller/evdev` reads the USB keyboard from `/dev/input` and reuses the emulator's key map. | QMK stays a plain keyboard. Any USB keyboard can drive OTTO on the Pi for testing. Small, self-contained C++ part. | New code in otto-pi. |
+| **B. QMK sends MIDI.** OTTO already takes MIDI in through the ALSA sequencer. | No new OTTO input code for notes. | MIDI only covers notes. The function keys and encoders need a custom mapping on both sides. |
+
+**Recommendation:** **A.** The evdev part fits next to the existing controller parts and keeps the
+QMK side trivial.
+
+## 10. Custom main board
+
+**Status:** Decided (Dec 12, 2026)
+
+**Question:** keep hand-wiring a Pi + JustBoom DAC + Pico + power modules, or make one PCB?
+
+**Decided:** one main board, Pi HAT-style. Any 40-pin Pi plugs in underneath; the Pi 5 is out of
+scope because of cost. A Compute Module carrier was costed and dropped: a normal Pi keeps the board
+compatible with whatever Pi is to hand. The board carries:
+- the MX key matrix with diodes on the board
+- an RP2040 running the existing QMK firmware, with its ADC used for the battery and 3 aux inputs
+- a PCM5122 DAC, a PCM1808 line-in ADC and a MAX98357A amp
+- a 2S USB-C charger, battery protection and a 5 V buck
+
+This also settles decision 1 in favour of option C (an I2S ADC). The PCM1808's master clock comes
+from the DAC's own oscillators. Design, case changes and open checks:
+[hardware/pcb/README.md](../hardware/pcb/README.md).
