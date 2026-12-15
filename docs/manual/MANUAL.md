@@ -461,8 +461,8 @@ use it.
 ## Boot screen
 
 As soon as the screen driver loads, `/usr/local/bin/beepboop-splash` paints the boot screen. With no
-picture installed it draws the built-in one below: the 14-segment logo, the unit name and the OTTO
-credits, with a bar that sweeps while Linux boots. When OTTO starts, the bar fills green and reads
+picture installed it draws the built-in one below: the green 14-segment logo and the unit name, with
+a bar that sweeps while Linux boots. When OTTO starts, the bar fills and reads
 *STARTING OTTO*; that frame stays until OTTO draws its first screen. If OTTO hasn't started after
 two minutes it reads *NO OTTO - SEE MANUAL* (see Troubleshooting).
 

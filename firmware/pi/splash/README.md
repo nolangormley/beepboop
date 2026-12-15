@@ -6,7 +6,7 @@ Shows a picture on the PiTFT from the moment its driver loads until OTTO draws i
   the PiTFT (`ili9340`, `mi0283qt`, `yx240qv29`, same list as `otto-run.sh`) appears. No late boot
   ordering, so it shows a few seconds into boot.
 - `beepboop-splash.c`: paints `/etc/beepboop/splash.png` and exits. Without a picture it draws the
-  built-in screen (14-segment BEEPBOOP logo, unit name, OTTO credits) and sweeps a busy bar until an
+  built-in screen (green 14-segment BEEPBOOP logo and unit name) and sweeps a busy bar until an
   `otto` process exists, then shows *STARTING OTTO* and exits. The framebuffer keeps the last frame
   until OTTO overwrites it. Only libc plus the bundled public-domain `stb_image.h` (PNG only).
 - `beepboop-splash.armhf`: static, stripped build of the above (runs on any Pi with an armhf-capable

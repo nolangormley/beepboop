@@ -6,8 +6,8 @@
  * the program exits: the picture stays in the framebuffer until OTTO paints its
  * first screen over it.
  *
- * Without an image it draws a built-in screen: the BEEPBOOP 14-segment logo, the
- * unit name and the OTTO credits, with a segment "busy" bar that sweeps until an
+ * Without an image it draws a built-in screen: the green BEEPBOOP 14-segment logo
+ * and the unit name, with a segment "busy" bar that sweeps until an
  * `otto` process exists. It then draws a last frame ("STARTING OTTO") and exits.
  *
  * Only libc (+ the bundled public-domain stb_image.h for PNG), so it starts in a
@@ -59,12 +59,9 @@ typedef struct { float r, g, b; } rgb;
 static const rgb C_BG = {0x07, 0x09, 0x0a};
 static const rgb C_GHOST = {0x0d, 0x11, 0x10};
 static const rgb C_CELL = {0x16, 0x1d, 0x1a};
-static const rgb C_DIM = {0x4a, 0x57, 0x51};
 static const rgb C_MID = {0x83, 0x90, 0x8a};
-static const rgb C_AMBER = {0xff, 0xb0, 0x3a};
-static const rgb C_BLUE = {0x35, 0xc4, 0xff};
+static const rgb C_MINT = {0xb9, 0xff, 0xd5};
 static const rgb C_GREEN = {0x3d, 0xf0, 0x8a};
-static const rgb C_YELLOW = {0xff, 0xd0, 0x3a};
 static const rgb C_RED = {0xff, 0x4a, 0x5c};
 
 static rgb canvas[H][W];
@@ -200,17 +197,15 @@ static void fill_rect(float x0, float y0, float x1, float y1, rgb c, float a) {
 static const font F_TITLE = {.h = 48, .w = 25, .t = 5.5f, .pitch = 9, .ghost = 1};
 static const font F_UNIT = {.h = 24, .w = 14, .t = 3, .pitch = 6, .ghost = 1};
 static const font F_STATUS = {.h = 14, .w = 8, .t = 2, .pitch = 4, .ghost = 0};
-static const font F_CREDIT = {.h = 11, .w = 6.5f, .t = 1.6f, .pitch = 3.5f, .ghost = 0};
 
-#define TITLE_Y 34
-#define UNIT_Y 100
-#define BAR_Y 140
+#define TITLE_Y 48
+#define UNIT_Y 116
+#define BAR_Y 166
 #define BAR_H 10
 #define BAR_N 16
 #define BAR_CW 13
 #define BAR_GAP 4
-#define STATUS_Y 160
-#define CREDIT_Y 196
+#define STATUS_Y 188
 
 static const char *unit_name = "DMTR-1";
 
@@ -218,11 +213,10 @@ static void draw_static(void) {
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) canvas[y][x] = C_BG, glow[y][x] = 0;
 
-    /* encoder-colour strip, as on OTTO's screens */
-    const rgb enc[4] = {C_BLUE, C_GREEN, C_YELLOW, C_RED};
-    for (int i = 0; i < 4; i++) fill_rect(i * 80 + 2, 0, i * 80 + 78, 3, enc[i], 1);
+    /* four-part strip, like the encoder colours on OTTO's screens, all green here */
+    for (int i = 0; i < 4; i++) fill_rect(i * 80 + 2, 0, i * 80 + 78, 3, C_GREEN, .8f);
 
-    seg_text_c(W / 2.f, TITLE_Y, &F_TITLE, "BEEPBOOP", C_AMBER, 1);
+    seg_text_c(W / 2.f, TITLE_Y, &F_TITLE, "BEEPBOOP", C_GREEN, 1);
 
     /* soft halo around the lit title segments: two box-blur passes of the mask */
     static float tmp[H][W];
@@ -244,18 +238,15 @@ static void draw_static(void) {
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
             float g = glow[y][x] * .35f;
-            canvas[y][x].r = fminf(255, canvas[y][x].r + C_AMBER.r * g);
-            canvas[y][x].g = fminf(255, canvas[y][x].g + C_AMBER.g * g);
-            canvas[y][x].b = fminf(255, canvas[y][x].b + C_AMBER.b * g);
+            canvas[y][x].r = fminf(255, canvas[y][x].r + C_GREEN.r * g);
+            canvas[y][x].g = fminf(255, canvas[y][x].g + C_GREEN.g * g);
+            canvas[y][x].b = fminf(255, canvas[y][x].b + C_GREEN.b * g);
         }
     /* redraw the lit title on top so the halo doesn't wash it out */
-    seg_text_c(W / 2.f, TITLE_Y, &F_TITLE, "BEEPBOOP", C_AMBER, 0);
+    seg_text_c(W / 2.f, TITLE_Y, &F_TITLE, "BEEPBOOP", C_GREEN, 0);
 
-    seg_text_c(W / 2.f, UNIT_Y, &F_UNIT, unit_name, C_BLUE, 0);
+    seg_text_c(W / 2.f, UNIT_Y, &F_UNIT, unit_name, C_MINT, 0);
 
-    fill_rect(20, CREDIT_Y - 10, W - 20, CREDIT_Y - 9, C_CELL, 1);
-    seg_text_c(W / 2.f, CREDIT_Y, &F_CREDIT, "POWERED BY OTTO", C_DIM, 0);
-    seg_text_c(W / 2.f, CREDIT_Y + 18, &F_CREDIT, "BY BITFIELD AUDIO", C_DIM, 0);
 }
 
 /* Busy bar: a bright cell sweeping back and forth with a fading tail. */
@@ -274,7 +265,7 @@ static void draw_bar(int frame, int final) {
             int d = abs(i - pos);
             a = d == 0 ? 1 : d == 1 ? .45f : d == 2 ? .18f : 0;
         }
-        if (a > 0) fill_rect(x, BAR_Y, x + BAR_CW, BAR_Y + BAR_H, final ? C_GREEN : C_AMBER, a);
+        if (a > 0) fill_rect(x, BAR_Y, x + BAR_CW, BAR_Y + BAR_H, final ? C_MINT : C_GREEN, a);
     }
     seg_text_c(W / 2.f, STATUS_Y, &F_STATUS, final == 2 ? "NO OTTO - SEE MANUAL" : final ? "STARTING OTTO" : "BOOTING",
                final == 2 ? C_RED : C_MID, 0);
