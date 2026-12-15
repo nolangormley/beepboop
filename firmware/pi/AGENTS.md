@@ -6,5 +6,5 @@ Pi-side software for BEEPBOOP, outside OTTO itself.
 - `otto-run.sh`: finds the PiTFT framebuffer by driver name, sets the JustBoom as audio output, and starts OTTO from `/opt/beepboop/otto` with its data in `/data/otto` (the data partition) when that exists.
 - `beepboop-otto.service`: runs `otto-run.sh` with RT priority limits; `@USER@` is filled in by `install.sh`. OTTO's exit status 10 (SHIFT + MASTER, or SIGUSR1) powers the Pi off.
 - `beepboop-readonly`: switches the Raspberry Pi OS overlay file system (read-only root) on or off.
-- `sd/add-data-partition.sh`: run on an SD card image in a privileged container; shrinks the root and adds the `/data` partition (label `bbdata`).
+- `sd/add-data-partition.sh`: run on an SD card image in a privileged container; shrinks the root and adds an empty partition 3 with its `/data` fstab line. `sd/format-data-partition.sh` (on the Pi) formats it (label `bbdata`) and copies OTTO's data to `/data/otto`.
 - `make-bundle.sh` (build machine) packs binary, OTTO resources/data and these files; `install.sh` (Pi) installs them, sets `config.txt`, copies new data files to `/data/otto` and enables both services. It refuses to run while the root is read-only.

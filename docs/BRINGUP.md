@@ -109,16 +109,22 @@ It rewrites the whole card, so back it up first.
    sudo dd if=/dev/rdisk4 of=beepboop-backup.img bs=4m status=progress
    ```
    Keep this image: `sudo dd if=beepboop-backup.img of=/dev/rdisk4 bs=4m` restores the card.
-2. Add the data partition to a copy of the image (root shrinks to 8 GB, the rest becomes `/data`):
+2. Make room for the data partition in a copy of the image (root shrinks to 10 GB, the rest becomes `/data`):
    ```bash
    cp -c beepboop-backup.img beepboop-data.img
    docker run --rm --privileged -v "$PWD":/work -w /work debian:bookworm \
-     sh firmware/pi/sd/add-data-partition.sh beepboop-data.img 8G
+     sh firmware/pi/sd/add-data-partition.sh beepboop-data.img 10G
    ```
-   The root must have room left at 8 GB: check `df -h /` on the Pi first and give a larger size if needed.
-3. Write it back and boot: `sudo dd if=beepboop-data.img of=/dev/rdisk4 bs=4m status=progress`, then put the card in the Pi.
-   `findmnt /data` should show `LABEL=bbdata`, and the journal `otto-run: data in /data/otto`.
-4. Install the bundle (`sudo beepboop/install.sh`), then switch the read-only system on:
+   The root must fit: check `df -h /` on the Pi first (4.8 GB used on 2026-12-15).
+   The script prints how many MiB at the start of the image changed (about 10.5 GB).
+3. Write only that part back, with the count it printed, and put the card back in the Pi:
+   ```bash
+   diskutil unmountDisk /dev/disk4
+   sudo dd if=beepboop-data.img of=/dev/rdisk4 bs=1m count=<MiB> status=progress
+   ```
+   Then on the Pi, format `/data` and move OTTO's data onto it: `sudo sh beepboop/pi/sd/format-data-partition.sh`.
+   `findmnt /data` should show `LABEL=bbdata`.
+4. Install the bundle (`sudo beepboop/install.sh`; the journal should then show `otto-run: data in /data/otto`), then switch the read-only system on:
    ```bash
    sudo beepboop-readonly on && sudo reboot
    beepboop-readonly status      # read-only root now: on

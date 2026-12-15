@@ -1,9 +1,10 @@
 #!/bin/sh
-# Add the writable BEEPBOOP data partition to an SD card image of the Pi.
+# Make room for the writable BEEPBOOP data partition in an SD card image of the Pi.
 #
-# Shrinks the root partition (2) to ROOT_SIZE, adds partition 3 (ext4, label "bbdata") in the rest of
-# the card, mounts it at /data in the image's fstab, and copies OTTO's data to /data/otto.
-# The card's root can then be made read-only (beepboop-readonly on) without losing recordings or settings.
+# Shrinks the root partition (2) to ROOT_SIZE, adds an empty partition 3 in the rest of the card and
+# mounts it at /data in the image's fstab (nofail, so the Pi boots before it is formatted).
+# Only the start of the image changes: write back the first "write back" bytes it prints, then run
+# format-data-partition.sh on the Pi to format partition 3 and copy OTTO's data to /data/otto.
 #
 # Runs in a privileged Linux container (it needs loop devices), on a copy of the card image:
 #   docker run --rm --privileged -v "$PWD":/work -w /work debian:bookworm \
@@ -27,7 +28,7 @@ loop_at() { losetup -f --show -o $(( $1 * 512 )) --sizelimit $(( $2 * 512 )) "$i
 
 echo "== check and shrink the root file system to $root_size"
 root=$(loop_at "$p2_start" "$p2_size")
-trap 'umount /mnt/root /mnt/data 2>/dev/null || true; losetup -d "$root" 2>/dev/null || true' EXIT
+trap 'umount /mnt/root 2>/dev/null || true; losetup -d "$root" 2>/dev/null || true' EXIT
 e2fsck -f -y "$root"
 resize2fs "$root" "$root_size"
 fs_blocks=$(dumpe2fs -h "$root" 2>/dev/null | sed -n 's/^Block count: *//p')
@@ -47,24 +48,15 @@ sed -i "s|^\($img\)2 : start= *$p2_start, size= *$p2_size,|\12 : start=$p2_start
 echo "${img}3 : start=$p3_start, size=$p3_size, type=83" >> /tmp/table
 sfdisk --no-reread "$img" < /tmp/table
 
-echo "== format the data partition"
-data=$(loop_at "$p3_start" "$p3_size")
-mkfs.ext4 -q -L bbdata "$data"
+echo "== fstab"
 root=$(loop_at "$p2_start" "$new_p2_size")
-mkdir -p /mnt/root /mnt/data
+mkdir -p /mnt/root
 mount "$root" /mnt/root
-mount "$data" /mnt/data
-
-echo "== fstab and OTTO's data"
 mkdir -p /mnt/root/data
 grep -q "LABEL=bbdata" /mnt/root/etc/fstab ||
-    echo "LABEL=bbdata  /data  ext4  defaults,noatime  0  2" >> /mnt/root/etc/fstab
-owner=$(stat -c %u:%g /mnt/root/opt/beepboop/otto 2>/dev/null || echo 1000:1000)
-mkdir -p /mnt/data/otto
-[ -d /mnt/root/opt/beepboop/otto/data ] && cp -a /mnt/root/opt/beepboop/otto/data/. /mnt/data/otto/
-chown -R "$owner" /mnt/data/otto
-du -sh /mnt/data/otto
-umount /mnt/data /mnt/root
-losetup -d "$data" "$root"
+    echo "LABEL=bbdata  /data  ext4  defaults,noatime,nofail  0  2" >> /mnt/root/etc/fstab
+umount /mnt/root
+losetup -d "$root"
 trap - EXIT
-echo "== done. Write $img back to the card."
+mib=$(( (p3_start * 512 + 1048575) / 1048576 ))
+echo "== done. write back: the first $mib MiB of $img (dd ... bs=1m count=$mib), then run format-data-partition.sh on the Pi"
