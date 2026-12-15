@@ -1,0 +1,14 @@
+# BEEPBOOP settings, read by beepboop-keys at start (restart it after a change:
+#   sudo systemctl restart beepboop-keys).
+# The battery reading is in /run/beepboop/battery (millivolts) and in: journalctl -u beepboop-keys
+
+# 1 = save and power off when the pack stays below BATTERY_LOW_MV for BATTERY_LOW_SECONDS.
+# Leave it at 0 until the battery sense wire (GP28) is fitted and the reading is checked.
+BATTERY_SHUTDOWN=0
+# Pack millivolts per ADC step: 3300 / 1023 * (100k + 33k) / 33k = 13.0. Calibrate against a meter.
+BATTERY_SCALE=13.0
+# 3.2 V per cell
+BATTERY_LOW_MV=6400
+BATTERY_LOW_SECONDS=30
+# Readings below this mean the sense wire is missing (the Pi can't run that low), so they are ignored
+BATTERY_MIN_VALID_MV=5000

@@ -4,6 +4,7 @@
 #include QMK_KEYBOARD_H
 #include "host.h"
 #include "uart.h"
+#include "analog.h"
 
 enum layers { BASE, FN };
 
@@ -97,8 +98,28 @@ static void link_send_keyboard(report_keyboard_t *r) {
     usb_driver->send_keyboard(r);
 }
 
+// Battery sense: pack voltage (after the power switch) through 100k / 33k into GP28.
+// Once a second, frame (10 bytes): 0xB0 0x0C lo hi 0 0 0 0 0 xor(lo..), where lo/hi is the
+// average 10-bit ADC reading (0-1023 = 0-3.3 V at the pin). The Pi scales it to pack volts.
+#define BATTERY_PIN GP28
+#define BATTERY_PERIOD_MS 1000
+static uint16_t battery_t;
+
+static void link_send_battery(void) {
+    uint32_t sum = 0;
+    for (int i = 0; i < 8; i++) sum += analogReadPin(BATTERY_PIN);
+    uint16_t raw = sum / 8;
+    uint8_t  f[10] = {0xB0, 0x0C, raw & 0xFF, raw >> 8};
+    f[9] = f[2] ^ f[3];
+    uart_transmit(f, sizeof f);
+}
+
 // QMK sets its USB host driver after keyboard_post_init_user, so wrap the driver from the main loop.
 void housekeeping_task_user(void) {
+    if (timer_elapsed(battery_t) >= BATTERY_PERIOD_MS) {
+        battery_t = timer_read();
+        link_send_battery();
+    }
     if (host_get_driver() == &link_driver) return;
     usb_driver                = host_get_driver();
     link_driver               = *usb_driver;

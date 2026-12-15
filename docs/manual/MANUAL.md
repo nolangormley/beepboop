@@ -56,8 +56,10 @@ including what isn't done yet ([TODO](#todo)), so you can open it up, fix things
    same colours: blue, green, yellow, red from left to right.
 5. **Headphones or an amp:** plug into the jack marked **HP** on the back. The speaker goes quiet.
    The output is a strong line level, so **turn the volume down first** (MASTER key, then the blue knob).
-6. **Switch off:** press the power button again. Your tape recordings are safe, but sound changes
-   made since the last start may not be (see [Known issues](#known-issues)).
+6. **Switch off:** hold **SHIFT + MASTER** (the arrow key and the speaker key) for 3 seconds. The screen
+   says **SAVING**, then **OK TO SWITCH OFF**. Then press the power button.
+   Just pressing the power button is safe too: the system is read-only and OTTO saves every few
+   seconds, so you lose at most the last few seconds of changes (see [Switching off](#switching-off)).
 
 <!-- pagebreak -->
 
@@ -109,6 +111,7 @@ is what it does while you hold **FN** (the top-right key of the left block).
 | **SHIFT + (+ / −)** | keyboard octave up / down | |
 | **PLAY** (▶) | tape play / stop, on any screen | SHIFT + PLAY = back to the start (or loop start) |
 | **REC** (●) | tape record punch in / out on the armed track | SHIFT + REC = erase the armed track (only while stopped) |
+| **SHIFT + MASTER**, held 3 s | save everything and shut down: wait for **OK TO SWITCH OFF**, then press the power button | |
 | **FN + PLAY** | TWIST 2 | not built in OTTO yet |
 
 **SHIFT** is the right-most white key (arrow legend). Hold it with another key or knob.
@@ -412,6 +415,27 @@ wiring).
 **Brown-outs.** If the Pi reboots by itself or the sound crackles under load, check
 `vcgencmd get_throttled` over SSH. `0x0` is good; anything else means the 5 V rail is sagging.
 
+## Switching off
+
+The power button cuts the power with Linux running, so BEEPBOOP is built to survive that:
+
+- **The system is read-only.** The SD card's system partition is mounted read-only (Raspberry Pi OS
+  overlay file system), so a power cut can't corrupt it. Changes to the system are kept in memory and
+  are gone after a restart.
+- **Your data has its own partition.** Sounds, settings and recordings are on a separate writable
+  partition mounted at `/data` (`/data/otto`). OTTO saves its state every 3 seconds when something
+  changed, and the tape saves a track 2 seconds after recording stops. Every file is written to a
+  temporary file first and then renamed, so a power cut keeps either the old or the new version.
+- **Shut down with the keys** when you can: hold **SHIFT + MASTER** for 3 seconds. OTTO saves the
+  state, the tape and the takes, shows **OK TO SWITCH OFF**, and Linux halts. The picture stays on
+  the screen; press the power button.
+- **Low battery:** with the battery sense fitted (see [Power](#power) in the wiring reference) and
+  switched on, BEEPBOOP saves and shuts down by itself when the pack stays under 6.4 V (3.2 V per
+  cell) for 30 seconds. Charge it, then switch off and on again.
+
+What can still be lost: changes from the last 3 seconds, and a recording that is still being written
+when the power goes.
+
 <!-- pagebreak -->
 
 # Connecting to a computer
@@ -435,7 +459,7 @@ Login: user **`beep`**, password: ______________________
 
 | Service | What it does |
 |---|---|
-| `beepboop-keys` | reads the Pico's key frames from the serial port (`/dev/serial0`, 115200 baud) and turns them into a virtual keyboard called *BEEPBOOP keys (serial)* |
+| `beepboop-keys` | reads the Pico's key frames from the serial port (`/dev/serial0`, 115200 baud) and turns them into a virtual keyboard called *BEEPBOOP keys (serial)*. It also reads the battery voltage and does the low-battery shutdown (settings in `/etc/default/beepboop`) |
 | `beepboop-otto` | starts OTTO from `/opt/beepboop/otto` through `/opt/beepboop/otto-run.sh`, which finds the screen's framebuffer and sends audio to the JustBoom (`hw:snd_rpi_justboom_dac,0`) |
 
 Useful commands:
@@ -446,16 +470,36 @@ journalctl -u beepboop-otto -f            # OTTO's log, live
 sudo systemctl restart beepboop-otto       # restart OTTO
 sudo evtest                                # watch key presses (pick "BEEPBOOP keys (serial)")
 vcgencmd get_throttled                     # power health, want 0x0
+cat /run/beepboop/battery                  # pack voltage in mV (needs the battery sense)
+beepboop-readonly status                   # is the system read-only?
 ```
 
-Files: OTTO's sounds and state are in `/opt/beepboop/otto/data/` (`state.json`, `tape/`,
-`drums/`, `instruments/`, `granular/`), its settings in `/opt/beepboop/otto/ottoconf.json`. Extra options go in the service:
+Files: OTTO's sounds and state are in `/data/otto/` (`state.json`, `tape/`, `drums/`,
+`instruments/`, `granular/`), on the writable data partition. Without a data partition OTTO uses
+`/opt/beepboop/otto/data/`. Its settings are in `/opt/beepboop/otto/ottoconf.json`. Extra options go in the service:
 `sudo systemctl edit beepboop-otto`, then for example
 `Environment=OTTO_AUDIO_DEVICE=hw:1,0` or a new `ExecStart=` with `-o '/KeyEncoders/enabled=false'`.
 
 `/boot/firmware/config.txt` has a `# BEEPBOOP` block with the screen overlay
 (`dtoverlay=pitft22,rotate=270,...`). The serial console is off and the UART is on, so the Pico can
 use it.
+
+## Changing the system (read-only root)
+
+The system partition is read-only, so `apt install`, `install.sh` or editing files outside `/data`
+only lasts until the next restart. To make a lasting change:
+
+```sh
+sudo beepboop-readonly off && sudo reboot     # writable again
+# ... install or change things ...
+sudo beepboop-readonly on && sudo reboot      # read-only again
+```
+
+`install.sh` refuses to run while the system is read-only. `/data` stays writable in both modes.
+
+**Battery shutdown settings** are in `/etc/default/beepboop` (`BATTERY_SHUTDOWN=1` switches it on;
+`BATTERY_SCALE` calibrates the reading against a meter). Change them with the system writable, then
+`sudo systemctl restart beepboop-keys`.
 
 ## Where the code lives
 
@@ -569,11 +613,15 @@ Not stacked: hand-wired with 7 leads from the PiTFT's labelled breakout row (**5
 | GP16 / GP17 / GP18 | encoder 2 (green) CLK / DT / SW |
 | GP19 / GP20 / GP21 | encoder 3 (yellow) CLK / DT / SW |
 | GP22 / GP26 / GP27 | encoder 4 (red) CLK / DT / SW |
+| GP28 / AGND | battery sense: 100 kΩ from the switched pack voltage (buck VIN), 33 kΩ to AGND, optional 100 nF to AGND |
 | 3V3 OUT (pin 36) / GND (pin 38) | all four KY-040 encoder boards (+ / GND). **Never 5 V.** |
 
 **Serial link:** QMK copies every keyboard report onto UART0 at 115200 baud, 8N1, as a 10-byte frame:
 `B0 0B mods k0 k1 k2 k3 k4 k5 xor`, where `xor` is the XOR of `mods` to `k5`. `beepboop-keys` on
 the Pi checks the frame and replays it as key presses.
+Once a second the Pico also sends its battery reading: `B0 0C lo hi 00 00 00 00 00 xor`, the
+10-bit GP28 reading (0-1023 = 0-3.3 V at the pin). The Pi multiplies it by `BATTERY_SCALE` (13.0) to
+get the pack voltage in millivolts.
 
 ### Key matrix
 
@@ -648,6 +696,7 @@ Full soldering guide: `hardware/wiring/AUDIO.md`.
 | cell 2 + | BMS B+ |
 | BMS P+ / P− | charger BAT+ / BAT−, and the pack output |
 | BMS P+ | 5 A fuse → power switch C/NO → buck VIN |
+| buck VIN (switched pack +) | 100 kΩ → Pico GP28; 33 kΩ GP28 → Pico AGND (battery sense: 8.4 V gives 2.08 V) |
 | BMS P− | buck GND |
 | buck 5 V out (set to 4.9 V) | P2 pin 2 (+ pin 6 GND), Pico VSYS, MAX98357A Vin, switch LED + |
 
@@ -716,12 +765,8 @@ don't start `b0 0b`: a loose wire or the wrong baud rate.
   → channel keys). Found by reading the code; confirm by ear.
 - **FN + F4 / F5** are swapped against the keycaps (LOOPER is on FN + F5) until the keymap pull request
   is flashed.
-- **Sound changes are lost at power-off.** OTTO writes its state (`data/state.json`) only when it
-  shuts down cleanly, and nothing on the device does that: the power button cuts the power, and
-  `systemctl stop` sends SIGTERM, which OTTO doesn't handle (it only listens for SIGINT). Tape tracks
-  are saved separately and are safe.
-- **Hard power-off.** The switch cuts power with Linux running. ext4 copes well, but an SD card
-  can still get corrupted eventually. Keep a backup image of the card.
+- **Hard power-off** loses up to 3 seconds of sound changes, and a recording that is being saved at
+  that moment. See [Switching off](#switching-off). Keep a backup image of the card anyway.
 - **Speaker crackle** that doesn't change with volume: under investigation. Likely the long, thin
   BCLK / LRC / DIN wires to the amp or its ground return. Shorten them (under 10 cm), twist each with
   a ground wire, and ground the amp at header pin 34 or 39.
@@ -751,8 +796,9 @@ In rough priority order, with the pull request number where one is waiting.
    0-6, so C to D#' plays C3 to D#4 chromatically. Check by ear, and check that the drum pads land on
    the right keys.
 3. **FN + F4 = LOOPER, FN + F5 = MIXER** to match the caps: merged (beepboop PR #3), check it after flashing.
-4. **Save OTTO's state:** catch SIGTERM like SIGINT, add `KillSignal=SIGINT` to `beepboop-otto.service`,
-   and autosave `state.json` every few seconds after a change, so the power button doesn't lose sounds.
+4. **Make it safe to switch off:** add the data partition and switch the read-only system on
+   ([Switching off](#switching-off), `docs/BRINGUP.md`), flash the battery-sense Pico firmware, fit the
+   GP28 divider, check `/run/beepboop/battery` against a meter, then set `BATTERY_SHUTDOWN=1`.
 5. **Finish the audio wiring:** HP jack, MAX98357A and the mute circuit (`hardware/wiring/AUDIO.md`,
    beepboop PR #8), and sort out the speaker crackle.
 6. **Check power before closing the case:** `vcgencmd get_throttled` = `0x0` under load, on battery.
@@ -765,8 +811,8 @@ In rough priority order, with the pull request number where one is waiting.
 
 **Later**
 
-10. **Soft power-off:** have the button ask Linux to shut down (a GPIO line plus a power-hold switch or
-    the buck's EN pin) instead of cutting power, or make the root filesystem read-only.
+10. **Soft power-off button:** have the button ask Linux to shut down (a GPIO line plus a power-hold
+    switch or the buck's EN pin), so SHIFT + MASTER isn't needed.
 11. **Audio input:** a stereo line-in USB audio board in the floor's ADC bay, wired to the IN jack and
     looped out to a USB port (docs/DECISIONS.md #1). Then sampling and recording external audio.
 12. **Build the missing screens:** sequencer, sampler, effects (FX1 / FX2 / SENDS), mixer, settings.

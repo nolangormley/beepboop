@@ -98,6 +98,36 @@ If the picture is upside down, swap `rotate=270` and `rotate=90` in the `# BEEPB
 If no `fb_ili9340` appears, the kernel may lack the fbtft driver: add `,drm` to the `dtoverlay=pitft22` line and reboot (`otto-run.sh` also finds the DRM panel).
 White screen with backlight: DC (pin 22) or CE0 (pin 24) is miswired.
 
+## Stage 5: Safe to switch off
+
+This adds a writable data partition for OTTO and makes the system partition read-only, so the power button can cut the power at any time.
+It rewrites the whole card, so back it up first.
+
+1. Back up the card on the Mac (SD card reader; find the card with `diskutil list`, here `disk4`):
+   ```bash
+   diskutil unmountDisk /dev/disk4
+   sudo dd if=/dev/rdisk4 of=beepboop-backup.img bs=4m status=progress
+   ```
+   Keep this image: `sudo dd if=beepboop-backup.img of=/dev/rdisk4 bs=4m` restores the card.
+2. Add the data partition to a copy of the image (root shrinks to 8 GB, the rest becomes `/data`):
+   ```bash
+   cp -c beepboop-backup.img beepboop-data.img
+   docker run --rm --privileged -v "$PWD":/work -w /work debian:bookworm \
+     sh firmware/pi/sd/add-data-partition.sh beepboop-data.img 8G
+   ```
+   The root must have room left at 8 GB: check `df -h /` on the Pi first and give a larger size if needed.
+3. Write it back and boot: `sudo dd if=beepboop-data.img of=/dev/rdisk4 bs=4m status=progress`, then put the card in the Pi.
+   `findmnt /data` should show `LABEL=bbdata`, and the journal `otto-run: data in /data/otto`.
+4. Install the bundle (`sudo beepboop/install.sh`), then switch the read-only system on:
+   ```bash
+   sudo beepboop-readonly on && sudo reboot
+   beepboop-readonly status      # read-only root now: on
+   ```
+5. Test: change a sound, wait 5 s, pull the power, switch on. The change should still be there.
+   Then hold SHIFT + MASTER for 3 s: the screen should say SAVING, then OK TO SWITCH OFF, and the Pi halts (the green LED stops blinking).
+6. Battery sense (after the GP28 divider is fitted and the battery firmware is flashed): `cat /run/beepboop/battery` should match a meter on the pack within about 0.1 V.
+   Adjust `BATTERY_SCALE` in `/etc/default/beepboop` if not, then set `BATTERY_SHUTDOWN=1` (with the system writable: `sudo beepboop-readonly off` first).
+
 ## What to send back
 
 - `vcgencmd get_throttled`
