@@ -18,6 +18,12 @@ This unit is **DMTR-1**.
 | [`firmware/pi/`](firmware/pi) | Pi-side service that turns the Pico's serial key frames into a virtual keyboard. |
 | [`docs/`](docs) | Project docs: optimization plan, known issues, repo admin scripts. |
 
+## User manual
+
+[`docs/manual/MANUAL.md`](docs/manual/MANUAL.md) (printable: [`BEEPBOOP-manual.pdf`](docs/manual/BEEPBOOP-manual.pdf)):
+controls and keymap, every screen, power and battery, wiring diagrams, software, troubleshooting,
+known issues and the TODO list.
+
 ## Getting started
 
 ```sh
@@ -46,13 +52,16 @@ cd otto && git fetch && git checkout origin/pi2/cross-build && cd ..
 git add otto && git commit -m "otto: bump to <sha>"
 ```
 
-## Status
+## Status (December 2026)
 
 1. Desktop build: done
 2. Pi 2B build and audio through the JustBoom DAC: done
 3. Screen (PiTFT 2.2" on /dev/fb1): in progress
 4. Pico firmware: QMK in firmware/pico/qmk (compiles, untested on hardware); Pi-side serial bridge in firmware/pi
 5. Case and docs: case v3.7 printing
+3. Screen (PiTFT 2.2" on /dev/fb1): done
+4. Pico firmware: QMK, keys and encoders over the serial link to the Pi: working (latest fix not committed yet, see the manual's TODO)
+5. Case and docs: case v3.20 built; speaker / headphone wiring in progress; user manual in `docs/manual/`
 
 ## Credits and licence
 
