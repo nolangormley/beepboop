@@ -14,8 +14,8 @@ including what isn't done yet ([TODO](#todo)), so you can open it up, fix things
 
 | | |
 |---|---|
-| Sound engines | FM (4 operators), NUKE (2-oscillator analogue-style), DRUMS (808, acoustic and brush kits) |
-| Also | arpeggiator, voice modes (poly, mono, unison, duo), 10 sound slots, 4-track tape recorder / looper |
+| Sound engines | FM (4 operators), NUKE (2-oscillator analogue-style), DRUMS (808, acoustic and brush kits), PIANO (sampled upright), CHIPTUNE (8-bit), WAVETABLE, ORGAN (drawbars + rotary), PLUCK (plucked strings), GRAIN (granular) |
+| Also | arpeggiator, voice modes (poly, mono, unison, duo), 10 sound slots, 4-track tape recorder / looper, TAKES (re-tempo and quantize recorded passes) |
 | Keys | 30 MX switches: 17-note keyboard, 7 function keys, 6 control keys |
 | Knobs | 4 push-button rotary encoders, colour-coded blue, green, yellow, red |
 | Screen | 2.2" 320 × 240 colour TFT |
@@ -118,8 +118,8 @@ is what it does while you hold **FN** (the top-right key of the left block).
 | Key | Alone | Hold FN |
 |---|---|---|
 | F1 (stairs) | **ARP**: arpeggiator | **SLOTS**: pick / copy sound slots |
-| F2 (sine) | **SYNTH**: the synth's main screen. SHIFT + SYNTH = choose the engine (FM, NUKE, DRUMS) | SEQUENCER (not built yet) |
-| F3 (envelope) | **ENV**: envelope / modulation | SAMPLER (not built yet) |
+| F2 (sine) | **SYNTH**: the synth's main screen. SHIFT + SYNTH = choose the engine | SEQUENCER (not built yet) |
+| F3 (envelope) | **ENV**: envelope / modulation | **TAKES**: the tape's record screen |
 | F4 (lines) | **VOICES**: voice mode, glide, legato | **LOOPER**: the tape screen * |
 | F5 | FX1 (not built yet) | MIXER (not built yet) * |
 | F6 | FX2 (not built yet) | SETTINGS (not built yet) |
@@ -184,8 +184,9 @@ screen appears on top of the current screen.
 
 ## Choosing an engine (SHIFT + SYNTH)
 
-Turn the blue knob (or + / −) to pick **FM**, **NUKE** or **DRUMS**. The engine belongs to the current
-slot, so one slot can be a drum kit and another a synth.
+Turn the blue knob (or + / −) to pick an engine. The list, in order: **FM**, **ANALOGUE** (NUKE),
+**DRUMS**, **PIANO**, **CHIPTUNE**, **WAVETABLE**, **ORGAN**, **PLUCK** and **GRAIN**. The engine belongs
+to the current slot, so one slot can be a drum kit and another a synth.
 
 ## FM synth
 
@@ -240,6 +241,83 @@ The last pad you hit is the selected pad, so hit the snare, then turn TUNE to re
 Closed and pedal hats cut off a ringing open hat. You can add your own kits: see
 `otto/docs/DRUMS.md`.
 
+With the ARP on, holding pads rolls them at the ARP's TEMPO and RATE (see ARP below).
+
+## PIANO
+
+A sampled Kawai upright (FreePats, CC0), A0 to C8, with soft and hard sample layers. The keys always
+play at the same velocity, so HARDNESS picks how hard they strike (up to 63 % plays the soft layer).
+The sustain pedal is on the ENV screen: + puts it down, − lets it up. The samples (28 MB) load the
+first time PIANO is picked, so the first note can take a moment.
+
+| Screen | Blue | Green | Yellow | Red |
+|---|---|---|---|---|
+| SYNTH (88 keys + scope) | INSTR | HARDNESS | RELEASE | TONE (OPEN = no filter) |
+| ENV (SHAPE) | VOLUME | DECAY (NAT = rings out) | PEDAL (ON / OFF) | TRANSPOSE (±24) |
+| VOICES (instruments) | INSTR | INSTR | | |
+
+More instruments: any folder in `/opt/beepboop/otto/data/instruments/` with an `instrument.json`
+(see `otto/docs/PIANO.md`).
+
+## CHIPTUNE
+
+8-bit console sounds: pulse waves, a stepped triangle, noise and fast built-in chord arps, so one key
+plays a whole chord. The envelope has 16 volume steps, like a 4-bit chip.
+
+| Screen | Blue | Green | Yellow | Red |
+|---|---|---|---|---|
+| SYNTH page A (TONE) | WAVE: PULSE 12 / 25, SQUARE, TRIANGLE, NOISE, METAL | ARP (OFF, OCT, MAJ, MIN, ...) | SPEED (arp steps per second) | SWEEP (pitch slide) |
+| SYNTH page B (WOBBLE) | VIBRATO | RATE | DELAY | PWM |
+| ENV | ATTACK | DECAY | SUSTAIN (n/15) | RELEASE |
+
+## WAVETABLE
+
+Morphs between the eight waves of a bank. Pages A-D on the SYNTH screen pick the bank: **BASIC**
+(sine to thin pulse), **VOCAL** (vowels), **SYNC** and **FOLD**.
+
+| Screen | Blue | Green | Yellow | Red |
+|---|---|---|---|---|
+| SYNTH | WAVE (1.0-8.0) | DETUNE | CUTOFF | RESO |
+| ENV page A (volume) | ATTACK | DECAY | SUSTAIN | RELEASE |
+| ENV page B (wave envelope) | ATTACK | DECAY | SUSTAIN | AMOUNT |
+| ENV page C (LFO) | SPEED | SHAPE | FADE IN | TO WAVE |
+| ENV page D (more) | ENV>FILTER | LFO>FILTER | VIBRATO | SUB |
+
+## ORGAN
+
+A drawbar organ with percussion, key click, vibrato / chorus, drive and a rotary speaker. Page A on
+the SYNTH screen flips the rotary between SLOW and FAST while you play.
+
+| Screen | Blue | Green | Yellow | Red |
+|---|---|---|---|---|
+| SYNTH (drawbars) | DRAWBAR (16' to 1') | LEVEL (0-8) | PRESET (JAZZ, BALLAD, GOSPEL, ROCK, FULL, FLUTE, REED, CHURCH) | ROTARY: OFF / SLOW / FAST |
+| ENV page A (percussion) | PERC: OFF / 2ND / 3RD | DECAY | PERC LVL | CLICK |
+| ENV page B (tone) | VIBRATO: V1-V3, C1-C3 | DRIVE | ROT DEPTH | VOLUME |
+
+## PLUCK
+
+Plucked strings (Karplus-Strong). Pages A-D on the SYNTH screen pick the model: **GUITAR**, **HARP**,
+**KALIMBA** (TONE becomes OVERTONE) and **SITAR**.
+
+| Screen | Blue | Green | Yellow | Red |
+|---|---|---|---|---|
+| SYNTH | DECAY (ring time) | TONE | POSITION (where it's plucked) | HARDNESS |
+| ENV | MUTE (damping on release; max = RING) | DOUBLE (12-string chorus) | VIBRATO | BODY |
+
+## GRAIN
+
+Plays a sound as a cloud of short overlapping grains, pitched by the keys. The VOICES screen picks the
+source: built-in VOX, BELLS, STRINGS, WIND and MUSIC BOX, or any pass you recorded on the tape (marked
+TAPE, see TAKES below). Any WAV dropped into `/opt/beepboop/otto/data/granular/` shows up too.
+
+| Screen | Blue | Green | Yellow | Red |
+|---|---|---|---|---|
+| SYNTH | POSITION | SIZE (10-800 ms) | DENSITY (grains per second) | SPRAY |
+| ENV (shape) | ATTACK | RELEASE | SCAN (HOLD, or move through the sound) | SPREAD (random pitch) |
+| VOICES (sources) | SOURCE | SOURCE | | |
+
+Try: a pad from VOX with SIZE 200 ms, DENSITY 25, SPRAY 30 %, a long ATTACK and RELEASE.
+
 ## VOICES (F4)
 
 | Blue | Green | Yellow | Red |
@@ -248,9 +326,10 @@ Closed and pedal hats cut off a ringing open hat. You can add your own kits: see
 
 ## ARP (F1)
 
-| Blue | Green | Yellow | Red |
-|---|---|---|---|
-| STYLE: up, down, up-down, down-up, up-down inclusive, down-up inclusive, manual, chord, random | OCTAVE mode | SPEED (BPM) | NOTE LENGTH |
+| Page | Blue | Green | Yellow | Red |
+|---|---|---|---|---|
+| A | STYLE: up, down, up-down, down-up, up-down inclusive, down-up inclusive, manual, chord, random | OCTAVE mode | TEMPO (40-300 BPM) | RATE: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 |
+| B | STYLE | OCTAVE mode | TEMPO | LENGTH (note length) |
 
 Click any knob to turn the arp on or off.
 
@@ -283,6 +362,23 @@ Press REC to stop recording. Arm another track and press REC again to layer on a
 Tracks live in RAM and are saved as WAV files to `/opt/beepboop/otto/data/tape/track1.wav` ...
 `track4.wav` two seconds after recording stops (and once a minute during long takes). Files are written
 safely, so switching off can't leave a half-written track. Any 16-bit WAV dropped there loads at start.
+
+## TAKES (FN + F3)
+
+Every pass you record on the tape is also kept as a **take**: a clean copy of just what you played.
+On the TAKES screen you can play a take on its own, change its tempo without changing its pitch,
+quantize it, and send the result to any tape track. The original take is never changed.
+
+| Knob | Turn | Click |
+|---|---|---|
+| blue | pick a take (the top row, TAPE, holds the tape's tempo and click) | play / stop the take, looped |
+| green | the take's tempo (BPM) | back to the tempo it was played at |
+| yellow | quantize: OFF, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 | strength: 100, 75, 50 % |
+| red | where it goes: TRACK 1-4, or DELETE | do it (DELETE needs a second click within 3 s) |
+
+A take goes onto the track at the loop start when the loop is on, otherwise at the play head, and
+follows the tape's OVERDUB / REPLACE setting. To record in time, set the tempo on the TAPE row and turn
+the click to REC. Takes are saved in `/opt/beepboop/otto/data/tape/takes/`. More: `otto/docs/TAKES.md`.
 
 ## MIDI
 
@@ -353,7 +449,7 @@ vcgencmd get_throttled                     # power health, want 0x0
 ```
 
 Files: OTTO's sounds and state are in `/opt/beepboop/otto/data/` (`state.json`, `tape/`,
-`drums/`), its settings in `/opt/beepboop/otto/ottoconf.json`. Extra options go in the service:
+`drums/`, `instruments/`, `granular/`), its settings in `/opt/beepboop/otto/ottoconf.json`. Extra options go in the service:
 `sudo systemctl edit beepboop-otto`, then for example
 `Environment=OTTO_AUDIO_DEVICE=hw:1,0` or a new `ExecStart=` with `-o '/KeyEncoders/enabled=false'`.
 
@@ -366,7 +462,7 @@ use it.
 | Repo | What |
 |---|---|
 | `github.com/nolangormley/beepboop` | this device: case, wiring, Pico firmware, Pi scripts, these docs. OTTO is a git submodule in `otto/` |
-| `github.com/nolangormley/otto-pi` | the OTTO fork: Pi 2B build (`pi2` board), screen driver, key input, tape, drums, UI |
+| `github.com/nolangormley/otto-pi` | the OTTO fork: Pi 2B build (`pi2` board), screen driver, key input, tape and takes, the extra engines, UI |
 | `github.com/bitfieldaudio/OTTO` | upstream OTTO (no commits since January 2023) |
 
 ## Updating OTTO
@@ -631,7 +727,7 @@ don't start `b0 0b`: a loose wire or the wrong baud rate.
   a ground wire, and ground the amp at header pin 34 or 39.
 - **Screen line.** This panel has a permanent thin vertical line (a factory bond defect). A new Adafruit
   2315 panel fixes it.
-- **Many OTTO screens aren't built yet:** FX1, FX2, SENDS, SEQUENCER, SAMPLER, MIXER, SETTINGS,
+- **Many OTTO screens aren't built yet:** FX1, FX2, SENDS, SEQUENCER, MIXER, SETTINGS,
   EXTERNAL, SIGMA, OMEGA, TWIST 1/2. Those keys do nothing.
 - **No audio input.** The JustBoom is output-only. The IN jack has leads only.
 - **Tape:** mono, records the internal synth only, punch-in in replace mode can click, no undo,
@@ -649,14 +745,12 @@ In rough priority order, with the pull request number where one is waiting.
 
 **Before it ships**
 
-1. **Commit the working Pico firmware.** The firmware that makes the serial link work (the UART hook
-   moved from `keyboard_post_init_user` to `housekeeping_task_user`, plus `NO_USB_STARTUP_CHECK` in
-   `config.h`) and the as-built column order exist only on the build machine. Put them in the repo
-   with the keymap fixes below, rebuild, and flash.
+1. **Flash the merged Pico firmware.** The serial-link fix (beepboop PR #10), the as-built column
+   order (#5) and the keymap fixes below are all in `main` now. Rebuild from `main` and flash.
 2. **Fix the pitches** (Known issues): white keys send sequencer keys 1-9, black keys channel keys
    0-6, so C to D#' plays C3 to D#4 chromatically. Check by ear, and check that the drum pads land on
    the right keys.
-3. **FN + F4 = LOOPER, FN + F5 = MIXER** to match the caps (beepboop PR #3).
+3. **FN + F4 = LOOPER, FN + F5 = MIXER** to match the caps: merged (beepboop PR #3), check it after flashing.
 4. **Save OTTO's state:** catch SIGTERM like SIGINT, add `KillSignal=SIGINT` to `beepboop-otto.service`,
    and autosave `state.json` every few seconds after a change, so the power button doesn't lose sounds.
 5. **Finish the audio wiring:** HP jack, MAX98357A and the mute circuit (`hardware/wiring/AUDIO.md`,
@@ -664,10 +758,8 @@ In rough priority order, with the pull request number where one is waiting.
 6. **Check power before closing the case:** `vcgencmd get_throttled` = `0x0` under load, on battery.
 7. **Set up the network** for the new owner (Wi-Fi, SSH key), and fill in the login on the
    [Connecting](#connecting-to-a-computer) page.
-8. **Merge the open pull requests** so the repos match the device: otto-pi #16 (software master
-   volume) and #17 (drums), which run on the Pi from a local merge; beepboop #2 (case v3.12-v3.20), #4
-   (Pi install bundle), #5 (as-built columns), #6 (screen replacement notes), #8 (audio guide). Then
-   point the `otto/` submodule at otto-pi `main`.
+8. **Point the `otto/` submodule at otto-pi `main`.** The open pull requests were merged on
+   2026-12-15, and the Pi runs that `main`.
 9. **Decide whether to turn off keys-only mode** now that the knobs are in (gives + / − back to the
    octave).
 
@@ -678,6 +770,7 @@ In rough priority order, with the pull request number where one is waiting.
 11. **Audio input:** a stereo line-in USB audio board in the floor's ADC bay, wired to the IN jack and
     looped out to a USB port (docs/DECISIONS.md #1). Then sampling and recording external audio.
 12. **Build the missing screens:** sequencer, sampler, effects (FX1 / FX2 / SENDS), mixer, settings.
+    (TAKES now sits on the SAMPLER key.)
 13. **Tape extras:** varispeed, reverse, scrubbing with the knobs, cut / paste, bouncing tracks.
 14. **MIDI:** auto-connect USB MIDI keyboards to "OTTO in".
 15. **Open decisions** in `docs/DECISIONS.md`: single USB-C port (#2), PiTFT buttons (#5), offering the
@@ -695,6 +788,8 @@ In rough priority order, with the pull request number where one is waiting.
   BEEPBOOP is an independent enclosure and fork, with no OTTO branding copied.
 - **Drum kits:** 808 synthesized for this project; ACOUSTIC and BRUSHES from Karoryfer Samples' *Big
   Rusty Drums*, all CC0.
+- **Piano:** FreePats *Upright Piano KW*, CC0. The GRAIN sources and the wavetables are synthesized
+  for this project.
 - **Adafruit PiTFT 2.2"** board files © Adafruit, CC BY-SA.
 - **QMK** firmware, GPL-2.0.
 - Case, wiring, firmware and docs in the beepboop repo: see its `LICENSE`.
