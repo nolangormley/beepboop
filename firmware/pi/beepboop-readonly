@@ -1,9 +1,10 @@
 #!/bin/sh
 # Switch BEEPBOOP's read-only root on or off. Takes effect after a reboot.
-#   sudo beepboop-readonly on       root and boot partitions read-only: safe to cut the power at any time
+#   sudo beepboop-readonly on       root read-only (overlay file system): safe to cut the power at any time
 #   sudo beepboop-readonly off      writable again, for installing or changing the system
 #   beepboop-readonly status
 # Recordings and settings are on the data partition (/data), which stays writable either way.
+# The boot partition stays writable too: nothing writes to it while running, and install.sh needs it.
 set -eu
 active() { [ "$(findmnt -n -o FSTYPE /)" = overlay ] && echo on || echo off; }
 case "${1:-status}" in
@@ -13,11 +14,9 @@ case "${1:-status}" in
         exit 0 ;;
     on)
         findmnt -n /data >/dev/null || { echo "no data partition mounted at /data: OTTO would lose its recordings"; exit 1; }
-        raspi-config nonint do_overlayfs 0
-        raspi-config nonint do_boot_ro 0 2>/dev/null || true ;;
+        raspi-config nonint do_overlayfs 0 ;;
     off)
-        raspi-config nonint do_overlayfs 1
-        raspi-config nonint do_boot_ro 1 2>/dev/null || true ;;
+        raspi-config nonint do_overlayfs 1 ;;
     *) echo "usage: beepboop-readonly on|off|status"; exit 2 ;;
 esac
 echo "done. Reboot to apply:  sudo reboot"
