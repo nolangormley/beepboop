@@ -13,7 +13,10 @@
  * Only libc (+ the bundled public-domain stb_image.h for PNG), so it starts in a
  * few milliseconds on a Pi 2B.
  *
- *   beepboop-splash [options] [/dev/fbN]
+ *   beepboop-splash [options] [/dev/fbN | --find]
+ *     --find         wait (up to 30 s) for the PiTFT framebuffer, found by driver name
+ *                    (ili9340 / mi0283qt / yx240qv29, as otto-run.sh); the boot service uses this
+ *     --keep-console don't move the text console (fbcon) off the screen
  *     --image FILE   splash picture (default /etc/beepboop/splash.png); "none" = built-in
  *     --ppm FILE     render to a PPM file instead of a framebuffer (for mockups)
  *     --frame N      with --ppm: which animation frame to render (default 12)
@@ -378,6 +381,64 @@ static int otto_running(void) {
     return found;
 }
 
+/* PiTFT framebuffer index from sysfs driver names, or -1. */
+static int find_pitft(void) {
+    for (int i = 0; i < 8; i++) {
+        char path[64], name[64] = "";
+        snprintf(path, sizeof path, "/sys/class/graphics/fb%d/name", i);
+        FILE *f = fopen(path, "r");
+        if (!f) continue;
+        if (!fgets(name, sizeof name, f)) name[0] = 0;
+        fclose(f);
+        if (strstr(name, "ili9340") || strstr(name, "mi0283qt") || strstr(name, "yx240qv29")) return i;
+    }
+    return -1;
+}
+
+/* Keeps the kernel text console from drawing over the splash (and later OTTO): consoles
+ * mapped to our framebuffer move to another framebuffer (HDMI) if there is one, otherwise
+ * fbcon is unbound from the VTs. Needs root; failures are only logged. */
+static void move_console_off(int fd, int idx) {
+    int other = -1;
+    for (int i = 0; i < 8 && other < 0; i++) {
+        char path[64];
+        snprintf(path, sizeof path, "/sys/class/graphics/fb%d", i);
+        if (i != idx && access(path, F_OK) == 0) other = i;
+    }
+    int moved = 0, mapped = 0;
+    for (unsigned con = 1; con <= 63; con++) {
+        struct fb_con2fbmap m = {.console = con};
+        if (ioctl(fd, FBIOGET_CON2FBMAP, &m) || (int)m.framebuffer != idx) continue;
+        mapped++;
+        if (other >= 0) {
+            m.framebuffer = other;
+            if (ioctl(fd, FBIOPUT_CON2FBMAP, &m) == 0) moved++;
+        }
+    }
+    if (mapped && moved == mapped) {
+        fprintf(stderr, "beepboop-splash: text console moved to fb%d\n", other);
+        return;
+    }
+    if (!mapped) return;
+    /* no other framebuffer: unbind fbcon ("frame buffer device") from the VTs */
+    for (int i = 0; i < 8; i++) {
+        char path[80], name[80] = "";
+        snprintf(path, sizeof path, "/sys/class/vtconsole/vtcon%d/name", i);
+        FILE *f = fopen(path, "r");
+        if (!f) continue;
+        if (!fgets(name, sizeof name, f)) name[0] = 0;
+        fclose(f);
+        if (!strstr(name, "frame buffer")) continue;
+        snprintf(path, sizeof path, "/sys/class/vtconsole/vtcon%d/bind", i);
+        f = fopen(path, "w");
+        if (f && fputs("0", f) >= 0 && fclose(f) == 0) fprintf(stderr, "beepboop-splash: text console unbound from fb%d\n", idx);
+        else {
+            if (f) fclose(f);
+            fprintf(stderr, "beepboop-splash: can't unbind the text console: %s\n", strerror(errno));
+        }
+    }
+}
+
 static volatile sig_atomic_t stop;
 static void on_signal(int s) { (void)s; stop = 1; }
 
@@ -389,18 +450,21 @@ static double now(void) {
 
 int main(int argc, char **argv) {
     const char *dev = "/dev/fb1", *ppm = NULL, *image = "/etc/beepboop/splash.png";
-    int frame = 12, final = 0, hold = 0;
+    int frame = 12, final = 0, hold = 0, find = 0, keep_console = 0;
+    static char found_dev[32];
     double timeout = 120;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--ppm") && i + 1 < argc) ppm = argv[++i];
         else if (!strcmp(argv[i], "--frame") && i + 1 < argc) frame = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--image") && i + 1 < argc) image = argv[++i];
         else if (!strcmp(argv[i], "--final")) final = 1;
+        else if (!strcmp(argv[i], "--find")) find = 1;
+        else if (!strcmp(argv[i], "--keep-console")) keep_console = 1;
         else if (!strcmp(argv[i], "--hold")) hold = 1;
         else if (!strcmp(argv[i], "--timeout") && i + 1 < argc) timeout = atof(argv[++i]);
         else if (!strcmp(argv[i], "--unit") && i + 1 < argc) unit_name = argv[++i];
         else if (argv[i][0] != '-') dev = argv[i];
-        else { fprintf(stderr, "usage: %s [--image FILE|none] [--ppm FILE [--frame N|--final]] [--hold] [--timeout S] [--unit NAME] [/dev/fbN]\n", argv[0]); return 2; }
+        else { fprintf(stderr, "usage: %s [--image FILE|none] [--ppm FILE [--frame N|--final]] [--hold] [--timeout S] [--unit NAME] [--keep-console] [/dev/fbN|--find]\n", argv[0]); return 2; }
     }
 
     int have_image = strcmp(image, "none") != 0 && access(image, R_OK) == 0;
@@ -414,15 +478,31 @@ int main(int argc, char **argv) {
         return write_ppm(ppm);
     }
 
+    signal(SIGTERM, on_signal);
+    signal(SIGINT, on_signal);
+    if (find) {
+        int idx = -1;
+        for (int i = 0; i < 600 && !stop && (idx = find_pitft()) < 0; i++) usleep(50 * 1000);
+        if (idx < 0) { fprintf(stderr, "beepboop-splash: no PiTFT framebuffer after 30 s\n"); return 1; }
+        snprintf(found_dev, sizeof found_dev, "/dev/fb%d", idx);
+        dev = found_dev;
+        /* sysfs entry comes first, the /dev node a moment later */
+        for (int i = 0; i < 100 && access(dev, W_OK) != 0; i++) usleep(20 * 1000);
+    }
+
     fb_t fb;
     if (fb_open(&fb, dev)) return 1;
+    if (!keep_console) {
+        int fd = open(dev, O_RDWR);
+        if (fd >= 0) {
+            move_console_off(fd, atoi(dev + strcspn(dev, "0123456789")));
+            close(fd);
+        }
+    }
     if (have_image) {
         fb_blit(&fb, 0, H);
         return 0;
     }
-    signal(SIGTERM, on_signal);
-    signal(SIGINT, on_signal);
-
     double t0 = now();
     draw_bar(0, 0);
     fb_blit(&fb, 0, H);

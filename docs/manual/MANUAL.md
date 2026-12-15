@@ -436,7 +436,7 @@ Login: user **`beep`**, password: ______________________
 | Service | What it does |
 |---|---|
 | `beepboop-keys` | reads the Pico's key frames from the serial port (`/dev/serial0`, 115200 baud) and turns them into a virtual keyboard called *BEEPBOOP keys (serial)* |
-| `beepboop-splash@fb1` | the boot screen (see below); started by a udev rule the moment the screen driver loads, gone once OTTO runs |
+| `beepboop-splash` | the boot screen (see below); starts first thing in boot, waits for the screen driver, exits once OTTO runs. Never runs at shutdown |
 | `beepboop-otto` | starts OTTO from `/opt/beepboop/otto` through `/opt/beepboop/otto-run.sh`, which finds the screen's framebuffer and sends audio to the JustBoom (`hw:snd_rpi_justboom_dac,0`) |
 
 Useful commands:
@@ -460,7 +460,8 @@ use it.
 
 ## Boot screen
 
-As soon as the screen driver loads, `/usr/local/bin/beepboop-splash` paints the boot screen. With no
+As soon as the screen driver loads (it is loaded early, from `/etc/modules-load.d/beepboop-splash.conf`),
+`/usr/local/bin/beepboop-splash` paints the boot screen. With no
 picture installed it draws the built-in one below: the green 14-segment logo and the unit name, with
 a bar that sweeps while Linux boots. When OTTO starts, the bar fills and reads
 *STARTING OTTO*; that frame stays until OTTO draws its first screen. If OTTO hasn't started after
@@ -474,8 +475,12 @@ with the root writable (if the read-only root from the power-off update is on, r
 
 ```sh
 sudo cp my-splash.png /etc/beepboop/splash.png     # back to the built-in screen: sudo rm it
-sudo systemctl start beepboop-splash@fb1            # preview it now (OTTO redraws over it)
+sudo systemctl start beepboop-splash                # preview it now (OTTO redraws over it)
 ```
+
+The Linux text console is kept off the screen: `cmdline.txt` has `fbcon=map:1
+vt.global_cursor_default=0` (the console goes to HDMI when there is one), and the splash moves or
+unbinds it again at start in case the screen ends up as a different framebuffer.
 
 A picture is painted once and the program exits, so it costs nothing after boot. Files:
 `firmware/pi/splash/` in the beepboop repo; a picture saved there as `splash.png` ships in the
@@ -709,7 +714,7 @@ project files. The case prints in PLA on a 256 mm bed without splitting.
 | Nothing lights when switched on | Charge it. Then the fuse, and the protection board (most latch off after a short until the charger is connected). |
 | Screen lit but blank / white | OTTO hasn't started: `journalctl -u beepboop-otto -b`. White with backlight = DC (pin 22) or CS (pin 24) loose. |
 | Boot screen says *NO OTTO - SEE MANUAL* | OTTO didn't start within two minutes: `journalctl -u beepboop-otto -b` |
-| No boot screen, OTTO appears later | `journalctl -b -u 'beepboop-splash@*'`; `ls /sys/class/graphics/` and `cat /sys/class/graphics/fb*/name` should show the `ili9340` panel |
+| No boot screen, OTTO appears later | `journalctl -b -u beepboop-splash`; `ls /sys/class/graphics/` and `cat /sys/class/graphics/fb*/name` should show the `ili9340` panel |
 | Picture upside down | swap `rotate=270` for `rotate=90` in the `# BEEPBOOP` block of `/boot/firmware/config.txt`, reboot |
 | Keys do nothing | `systemctl status beepboop-keys`; `sudo evtest` on *BEEPBOOP keys (serial)*. Still nothing: stop both services and dump the raw serial port (below). |
 | One row or column of keys dead | a row / column wire or a diode: see the matrix table |
