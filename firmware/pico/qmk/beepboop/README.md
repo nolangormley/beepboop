@@ -23,4 +23,7 @@ With the Pi's USB ports facing out through the I/O plate, the Pico talks to the 
 
 `keymap.c` copies every keyboard report onto UART0 at 115200 baud (10-byte frames, see the comment there), and still sends it over USB. So plugging the Pico into a computer works as a normal keyboard too, which is also how you flash it. Feeding 5 V into VSYS while USB is plugged in is fine: the Pico's VBUS diode keeps the two apart.
 On the Pi, `firmware/pi/beepboop-keys.py` reads the frames and creates a virtual keyboard, so OTTO's existing evdev input sees the same keys as before.
-`config.h`, `halconf.h` and `mcuconf.h` turn on the RP2040's UART0 driver (QMK's SIO driver). It compiles, but hasn't been tested on the hardware yet.
+`config.h`, `halconf.h` and `mcuconf.h` turn on the RP2040's UART0 driver (QMK's SIO driver).
+QMK sets its USB host driver after `keyboard_post_init_user`, so `keymap.c` wraps the driver in `housekeeping_task_user`.
+`NO_USB_STARTUP_CHECK` keeps QMK running when no USB host is attached.
+Tested on the hardware on 2026-12-14: key frames arrive on the Pi's `/dev/serial0`.
