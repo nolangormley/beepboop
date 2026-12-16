@@ -36,7 +36,7 @@ HID = [0, 0, 0, 0, 30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38,
 # Battery sense settings, from /etc/default/beepboop (shell syntax, KEY=value).
 SETTINGS = {
     "BATTERY_SHUTDOWN": "0",       # 1 = power off on a low pack
-    "BATTERY_SCALE": "13.0",       # pack mV per ADC step: 3300 / 1023 * (100k + 33k) / 33k
+    "BATTERY_SCALE": "15.0",       # pack mV per ADC step: 3300 / 1023 * (120k + 33k) / 33k
     "BATTERY_LOW_MV": "6400",      # 3.2 V per cell
     "BATTERY_MIN_VALID_MV": "5000",  # below this the sense wire is missing: the Pi can't run that low
     "BATTERY_LOW_SECONDS": "30",

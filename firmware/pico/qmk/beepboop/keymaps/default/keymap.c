@@ -98,7 +98,7 @@ static void link_send_keyboard(report_keyboard_t *r) {
     usb_driver->send_keyboard(r);
 }
 
-// Battery sense: pack voltage (after the power switch) through 100k / 33k into GP28.
+// Battery sense: pack voltage (after the power switch) through 120k / 33k into GP28.
 // Once a second, frame (10 bytes): 0xB0 0x0C lo hi 0 0 0 0 0 xor(lo..), where lo/hi is the
 // average 10-bit ADC reading (0-1023 = 0-3.3 V at the pin). The Pi scales it to pack volts.
 #define BATTERY_PIN GP28

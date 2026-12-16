@@ -613,14 +613,14 @@ Not stacked: hand-wired with 7 leads from the PiTFT's labelled breakout row (**5
 | GP16 / GP17 / GP18 | encoder 2 (green) CLK / DT / SW |
 | GP19 / GP20 / GP21 | encoder 3 (yellow) CLK / DT / SW |
 | GP22 / GP26 / GP27 | encoder 4 (red) CLK / DT / SW |
-| GP28 / AGND | battery sense: 100 kΩ from the switched pack voltage (buck VIN), 33 kΩ to AGND, optional 100 nF to AGND |
+| GP28 / AGND | battery sense: 120 kΩ from the switched pack voltage (buck VIN), 33 kΩ to AGND, optional 100 nF to AGND |
 | 3V3 OUT (pin 36) / GND (pin 38) | all four KY-040 encoder boards (+ / GND). **Never 5 V.** |
 
 **Serial link:** QMK copies every keyboard report onto UART0 at 115200 baud, 8N1, as a 10-byte frame:
 `B0 0B mods k0 k1 k2 k3 k4 k5 xor`, where `xor` is the XOR of `mods` to `k5`. `beepboop-keys` on
 the Pi checks the frame and replays it as key presses.
 Once a second the Pico also sends its battery reading: `B0 0C lo hi 00 00 00 00 00 xor`, the
-10-bit GP28 reading (0-1023 = 0-3.3 V at the pin). The Pi multiplies it by `BATTERY_SCALE` (13.0) to
+10-bit GP28 reading (0-1023 = 0-3.3 V at the pin). The Pi multiplies it by `BATTERY_SCALE` (15.0) to
 get the pack voltage in millivolts.
 
 ### Key matrix
@@ -696,7 +696,7 @@ Full soldering guide: `hardware/wiring/AUDIO.md`.
 | cell 2 + | BMS B+ |
 | BMS P+ / P− | charger BAT+ / BAT−, and the pack output |
 | BMS P+ | 5 A fuse → power switch C/NO → buck VIN |
-| buck VIN (switched pack +) | 100 kΩ → Pico GP28; 33 kΩ GP28 → Pico AGND (battery sense: 8.4 V gives 2.08 V) |
+| buck VIN (switched pack +) | 120 kΩ → Pico GP28; 33 kΩ GP28 → Pico AGND (battery sense: 8.4 V gives 1.81 V) |
 | BMS P− | buck GND |
 | buck 5 V out (set to 4.9 V) | P2 pin 2 (+ pin 6 GND), Pico VSYS, MAX98357A Vin, switch LED + |
 
