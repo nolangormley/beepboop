@@ -98,6 +98,42 @@ If the picture is upside down, swap `rotate=270` and `rotate=90` in the `# BEEPB
 If no `fb_ili9340` appears, the kernel may lack the fbtft driver: add `,drm` to the `dtoverlay=pitft22` line and reboot (`otto-run.sh` also finds the DRM panel).
 White screen with backlight: DC (pin 22) or CE0 (pin 24) is miswired.
 
+## Stage 5: Safe to switch off
+
+This adds a writable data partition for OTTO and makes the system partition read-only, so the power button can cut the power at any time.
+It rewrites the partition table and the start of the card, so back the card up first.
+
+1. Back up the card on the Mac (SD card reader; find the card with `diskutil list`, here `disk4`):
+   ```bash
+   diskutil unmountDisk /dev/disk4
+   sudo dd if=/dev/rdisk4 of=beepboop-backup.img bs=4m status=progress
+   ```
+   Keep this image: `sudo dd if=beepboop-backup.img of=/dev/rdisk4 bs=4m` restores the card.
+2. Make room for the data partition in a copy of the image (root shrinks to 10 GB, the rest becomes `/data`):
+   ```bash
+   cp -c beepboop-backup.img beepboop-data.img
+   docker run --rm --privileged -v "$PWD":/work -w /work debian:bookworm \
+     sh firmware/pi/sd/add-data-partition.sh beepboop-data.img 10G
+   ```
+   The root must fit: check `df -h /` on the Pi first (4.8 GB used on 2026-12-15).
+   The script prints how many MiB at the start of the image changed (about 10.5 GB).
+3. Write only that part back, with the count it printed, and put the card back in the Pi:
+   ```bash
+   diskutil unmountDisk /dev/disk4
+   sudo dd if=beepboop-data.img of=/dev/rdisk4 bs=1m count=<MiB> status=progress
+   ```
+   Then on the Pi, format `/data` and move OTTO's data onto it: `sudo sh beepboop/pi/sd/format-data-partition.sh`.
+   `findmnt /data` should show `LABEL=bbdata`.
+4. Install the bundle (`sudo beepboop/install.sh`; the journal should then show `otto-run: data in /data/otto`), then switch the read-only system on:
+   ```bash
+   sudo beepboop-readonly on && sudo reboot
+   beepboop-readonly status      # read-only root now: on
+   ```
+5. Test: change a sound, wait 5 s, pull the power, switch on. The change should still be there.
+   Then hold SHIFT + MASTER for 3 s: the screen should say SAVING, then OK TO SWITCH OFF, and the Pi halts (the green LED stops blinking).
+6. Battery sense (after the GP28 divider is fitted and the battery firmware is flashed): `cat /run/beepboop/battery` should match a meter on the pack within about 0.1 V.
+   Adjust `BATTERY_SCALE` in `/etc/default/beepboop` if not, then set `BATTERY_SHUTDOWN=1` (with the system writable: `sudo beepboop-readonly off` first).
+
 ## What to send back
 
 - `vcgencmd get_throttled`

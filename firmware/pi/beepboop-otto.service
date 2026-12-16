@@ -2,13 +2,20 @@
 Description=BEEPBOOP OTTO synth
 After=sound.target beepboop-keys.service
 Wants=beepboop-keys.service
+# Recordings and settings live on the writable data partition when there is one
+RequiresMountsFor=/data
 
 [Service]
 User=@USER@
-SupplementaryGroups=audio input video
+SupplementaryGroups=audio input video gpio
 ExecStart=/opt/beepboop/otto-run.sh
+# Exit status 10: OTTO saved everything for a power-off (SHIFT + MASTER held, or a low battery)
+SuccessExitStatus=10
+ExecStopPost=+/bin/sh -c '[ "$EXIT_STATUS" = 10 ] && exec systemctl poweroff || true'
 Restart=on-failure
 RestartSec=2
+# OTTO saves on SIGTERM; give the tape time to finish writing
+TimeoutStopSec=30
 LimitRTPRIO=95
 LimitMEMLOCK=infinity
 
