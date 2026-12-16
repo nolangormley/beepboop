@@ -21,4 +21,5 @@ data=./data
 [ -d /data/otto ] && data=/data/otto
 echo "otto-run: data in $data"
 
-exec ./otto -d "$data" -o "/AudioDriver/output_device=\"${OTTO_AUDIO_DEVICE:-hw:snd_rpi_justboom_dac,0}\"" "$@"
+# The speaker amp's SD pin is on GPIO26 (Pi pin 37): MASTER's SPEAKER switch drives it
+exec ./otto -d "$data" -o '/Speaker/line=26' -o "/AudioDriver/output_device=\"${OTTO_AUDIO_DEVICE:-hw:snd_rpi_justboom_dac,0}\"" "$@"

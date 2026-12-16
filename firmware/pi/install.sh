@@ -56,7 +56,7 @@ install -m 755 "$here/pi/beepboop-readonly" /usr/local/bin/beepboop-readonly
 [ -f /etc/default/beepboop ] || install -m 644 "$here/pi/beepboop.default" /etc/default/beepboop
 install -m 644 "$here/pi/beepboop-keys.service" /etc/systemd/system/
 sed "s/@USER@/$user/" "$here/pi/beepboop-otto.service" > /etc/systemd/system/beepboop-otto.service
-usermod -aG audio,input,video "$user"
+usermod -aG audio,input,video,gpio "$user"
 systemctl daemon-reload
 systemctl enable beepboop-keys.service beepboop-otto.service
 

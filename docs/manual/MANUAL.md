@@ -19,7 +19,7 @@ including what isn't done yet ([TODO](#todo)), so you can open it up, fix things
 | Keys | 30 MX switches: 17-note keyboard, 7 function keys, 6 control keys |
 | Knobs | 4 push-button rotary encoders, colour-coded blue, green, yellow, red |
 | Screen | 2.2" 320 × 240 colour TFT |
-| Audio out | 3.5 mm headphone / line out (stereo, up to 2 Vrms), built-in 3 W speaker that mutes when you plug in |
+| Audio out | 3.5 mm headphone / line out (stereo, up to 2 Vrms), built-in 3 W speaker (switch it off on the MASTER screen) |
 | Audio in | 3.5 mm jack fitted, **not connected yet** |
 | Computer | Raspberry Pi 2 Model B (swappable for a 3, 4 or 5), JustBoom DAC HAT, 32-bit Raspberry Pi OS (Bookworm) |
 | Ports (Pi) | Ethernet + 4 USB through a swappable I/O plate on the right side |
@@ -54,7 +54,8 @@ including what isn't done yet ([TODO](#todo)), so you can open it up, fix things
 3. **Play.** The two rows of square keys are the keyboard. OTTO opens on the **SYNTH** screen.
 4. **Turn the knobs.** The four knobs change the four values shown at the bottom of the screen, in the
    same colours: blue, green, yellow, red from left to right.
-5. **Headphones or an amp:** plug into the jack marked **HP** on the back. The speaker goes quiet.
+5. **Headphones or an amp:** plug into the jack marked **HP** on the back. The speaker keeps playing:
+   switch it off on the MASTER screen (green knob down).
    The output is a strong line level, so **turn the volume down first** (MASTER key, then the blue knob).
 6. **Switch off:** hold **SHIFT + MASTER** (the arrow key and the speaker key) for 3 seconds. The screen
    says **SAVING**, then **OK TO SWITCH OFF**. Then press the power button.
@@ -339,6 +340,8 @@ Click any knob to turn the arp on or off.
 ## MASTER (MASTER key)
 
 Blue knob = output volume, for both the speaker and the headphone jack. It starts at full volume.
+Green knob = **SPEAKER** on (up) / off (down). Off silences the built-in speaker; the headphone jack
+keeps playing. Both are saved. With keys only: press MASTER again to select the green knob, then + / −.
 
 ## Tape recorder / looper (FN + F4, see the keymap note)
 
@@ -570,7 +573,7 @@ lifted out without desoldering anything.
 
 | Pin | Signal | Goes to |
 |---|---|---|
-| 1 | 3V3 | PiTFT 3V3; 1 MΩ of the headphone-mute circuit |
+| 1 | 3V3 | PiTFT 3V3 |
 | 2 | 5 V | **buck 5 V output (this powers the Pi)** |
 | 4 | 5 V | PiTFT 5V (backlight) |
 | 6 | GND | buck GND |
@@ -582,6 +585,7 @@ lifted out without desoldering anything.
 | 23 | GPIO11 SCLK | PiTFT SCLK |
 | 24 | GPIO8 CE0 | PiTFT CS |
 | 35 | GPIO19 I2S LRCLK | JustBoom + MAX98357A LRC |
+| 37 | GPIO26 | MAX98357A SD (speaker on / off: OTTO pulls it low to mute) |
 | 40 | GPIO21 I2S DOUT | JustBoom + MAX98357A DIN |
 | any GND | GND | Pico GND, amp GND (pin 34 or 39, close to the I2S pins) |
 
@@ -672,14 +676,13 @@ keyboard can stand in for it:
 | Part | Pin | Goes to |
 |---|---|---|
 | HP jack (PJ-324M) | T / R / S | JustBoom left / right / GND (from the pads of its removed RCA jacks) |
-| | T-NC | 100 kΩ → mute detector (DET) |
+| | T-NC | nothing |
 | | R-NC | nothing |
 | MAX98357A | Vin / GND | buck 5 V / GND |
 | | BCLK / LRC / DIN | header pins 12 / 35 / 40 |
-| | SD | NPN collector |
+| | SD | Pi pin 37 (GPIO26) |
 | | GAIN | open (9 dB); 100 kΩ to GND gives 15 dB |
 | | + / − | speaker (never to GND: bridged output) |
-| Mute | DET | 1 MΩ to 3V3, 2.2 µF to GND, NPN base; NPN emitter to GND |
 | IN jack | T / R / S | 15 cm leads, not connected (no input hardware yet) |
 
 The amp listens to the same I2S stream as the JustBoom, so speaker volume = OTTO's volume. The
@@ -738,7 +741,7 @@ project files. The case prints in PLA on a 256 mm bed without splitting.
 | One row or column of keys dead | a row / column wire or a diode: see the matrix table |
 | Keys typed twice | the Pico's USB is plugged into the Pi as well as the serial link. Unplug the USB. |
 | No sound from the jack | `aplay -l` should list `snd_rpi_justboom_dac`; check the MASTER volume |
-| No sound from the speaker | headphone plug in? Measure the amp's SD pin: about 0.4 V = on, under 0.16 V = muted |
+| No sound from the speaker | SPEAKER OFF on the MASTER screen? Measure the amp's SD pin (Pi pin 37): about 0.4 V or more = on, under 0.16 V = muted |
 | Crackle from the speaker | see Known issues: the amp's I2S wires and grounding |
 | Random reboots, glitches under load | `vcgencmd get_throttled` should be `0x0`; otherwise the 5 V rail sags |
 | Can't reach `beepboop.local` | a VPN on the laptop can block the local network; turn it off or allow local network access |
@@ -799,7 +802,7 @@ In rough priority order, with the pull request number where one is waiting.
 4. **Make it safe to switch off:** add the data partition and switch the read-only system on
    ([Switching off](#switching-off), `docs/BRINGUP.md`), flash the battery-sense Pico firmware, fit the
    GP28 divider, check `/run/beepboop/battery` against a meter, then set `BATTERY_SHUTDOWN=1`.
-5. **Finish the audio wiring:** HP jack, MAX98357A and the mute circuit (`hardware/wiring/AUDIO.md`,
+5. **Finish the audio wiring:** HP jack and MAX98357A (`hardware/wiring/AUDIO.md`; the speaker switch on Pi pin 37 replaces its mute circuit,
    beepboop PR #8), and sort out the speaker crackle.
 6. **Check power before closing the case:** `vcgencmd get_throttled` = `0x0` under load, on battery.
 7. **Set up the network** for the new owner (Wi-Fi, SSH key), and fill in the login on the

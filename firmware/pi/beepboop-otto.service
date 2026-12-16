@@ -7,7 +7,7 @@ RequiresMountsFor=/data
 
 [Service]
 User=@USER@
-SupplementaryGroups=audio input video
+SupplementaryGroups=audio input video gpio
 ExecStart=/opt/beepboop/otto-run.sh
 # Exit status 10: OTTO saved everything for a power-off (SHIFT + MASTER held, or a low battery)
 SuccessExitStatus=10
