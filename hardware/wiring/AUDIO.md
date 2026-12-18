@@ -1,5 +1,9 @@
 # Audio wiring: line out / headphones, speaker, line in
 
+> **As built (2026-12-16):** the headphone mute (section 4) is not fitted. The amp's **SD** goes to
+> **Pi pin 37 (GPIO26)** instead, and OTTO's MASTER screen switches the speaker on and off (green knob).
+> OTTO pulls SD low to mute and leaves it high impedance to play. T-NC is not connected.
+
 Supersedes the PAM8302 plan in hardware/case/README.md. The speaker amp is a **MAX98357A I2S** board, which takes
 **digital** audio straight off the Pi's I2S pins. It does not take an analog feed from the jack, so
 the old "feed the amp through the jack's NC contacts" trick can't work. Instead, the headphone jack's

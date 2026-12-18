@@ -79,7 +79,7 @@ WHITE_X = [355, 479, 602, 725, 849, 972, 1095, 1218, 1342, 1465]
 BLACK = [("C#", "PAGE A", 417), ("D#", "PAGE B", 540), ("F#", "PAGE C", 787), ("G#", "PAGE D", 910),
          ("A#", "Σ", 1033), ("C#", "Ω", 1280), ("D#", "TW1", 1403)]
 # function row: main, FN (as on the caps), main works?, FN works?
-FROW = [("ARP", "SLOTS", True, True), ("SYNTH", "SEQ", True, False), ("ENV", "SAMPLER", True, False),
+FROW = [("ARP", "SLOTS", True, True), ("SYNTH", "SEQ", True, False), ("ENV", "TAKES", True, True),
         ("VOICES", "LOOPER", True, True), ("FX1", "MIXER", False, False), ("FX2", "SETTINGS", False, False),
         ("SENDS", "EXT", False, False)]
 FROW_X = [438, 614, 790, 966, 1142, 1318, 1495]
@@ -144,15 +144,15 @@ def draw_keymap():
     s.text(650, y + 23, "ORANGE", size=17, fill=C["fn"], weight="bold")
     s.text(732, y + 23, "= hold FN + key.  Pale orange = FN function not built yet.", size=17)
     s.text(30, y + 75, "Big legend = key alone.  SHIFT (right end of the white row) is held with other keys.  "
-                       "Black keys and white keys both play notes (see 'Known issues: pitches').", size=15, fill="#444")
-    s.text(30, y + 102, "FN + F4 / F5: the caps say LOOPER / MIXER. Firmware before the keymap fix has them the other "
-                        "way round (see TODO).", size=15, fill="#444")
+                       "The 17 keyboard keys play C3 to D#4; SHIFT + (+ / −) changes the octave.", size=15, fill="#444")
+    s.text(30, y + 102, "Hold SHIFT + MASTER for 3 s to save and shut down.  FN + F3 (SAMPLER on the cap) opens TAKES.",
+           size=15, fill="#444")
     s.save("keymap.svg")
 
 
 # ---------------------------------------------------------------- Pi header map
 HEADER = {  # pin: (label, used by, colour)
-    1: ("3V3", "PiTFT 3V3, mute 1 MΩ", "power"), 2: ("5V", "← buck 5 V IN", "power"),
+    1: ("3V3", "PiTFT 3V3", "power"), 2: ("5V", "← buck 5 V IN", "power"),
     3: ("GPIO2 SDA", "JustBoom (I2C)", "audio"), 4: ("5V", "PiTFT 5V", "power"),
     5: ("GPIO3 SCL", "JustBoom (I2C)", "audio"), 6: ("GND", "buck GND", "gnd"),
     8: ("GPIO14 TXD", "→ Pico GP1 (RX)", "uart"), 9: ("GND", "", "gnd"),
@@ -163,6 +163,7 @@ HEADER = {  # pin: (label, used by, colour)
     24: ("GPIO8 CE0", "PiTFT CS", "spi"), 25: ("GND", "", "gnd"),
     27: ("ID_SD", "JustBoom EEPROM", "audio"), 28: ("ID_SC", "JustBoom EEPROM", "audio"),
     30: ("GND", "", "gnd"), 34: ("GND", "amp GND", "gnd"), 35: ("GPIO19 LRCLK", "JustBoom + amp LRC", "audio"),
+    37: ("GPIO26", "amp SD: speaker on / off", "audio"),
     38: ("GPIO20", "free: future I2S ADC in", None), 39: ("GND", "", "gnd"),
     40: ("GPIO21 DOUT", "JustBoom + amp DIN", "audio"),
 }
@@ -229,7 +230,7 @@ def draw_power():
     s.line([(460, 180), (500, 180), (500, 230), (1000, 230), (1000, 200)], G); s.text(740, 246, "P− = GND", 12, G, "middle")
     # charger to pack side (before switch)
     s.line([(505, 125), (505, 330), (460, 330)], P, dash="6 4"); s.text(512, 300, "BAT+", 12, P)
-    s.line([(480, 230), (480, 370), (460, 370)], G, dash="6 4"); s.text(415, 425, "charges through the BMS,\nalso with the switch off", 12, "#555", "middle")
+    s.line([(480, 230), (480, 370), (460, 370)], G, dash="6 4"); s.text(375, 418, "charges through the BMS, also with the switch off", 12, "#555", "middle")
     # 5V outputs
     outs = [("JustBoom P2 pin 2 (5V) + pin 6 (GND)", "powers Pi + DAC + PiTFT back-feed"), ("Pico VSYS (pin 39) + GND", "key scanner"),
             ("MAX98357A Vin + GND", "speaker amp"), ("switch LED ring + / −", "on indicator")]
@@ -239,6 +240,10 @@ def draw_power():
         s.text(712, y + 20, a, 14, weight="bold"); s.text(712, y + 37, b, 12, "#555")
         s.line([(1055, 200), (1055, 270), (680, 270), (680, y + 23), (700, y + 23)], P, arrow=True, sw=2)
     s.text(1055, 288, "5 V", 13, P, "start", "bold")
+    s.rect(30, 440, 600, 70, fill="#f4f8ff", stroke=C["data"], sw=1.2)
+    s.text(42, 462, "Battery sense: buck VIN (switched pack +) → 120 kΩ → Pico GP28 → 33 kΩ → AGND", 13, weight="bold")
+    s.text(42, 482, "8.4 V full reads 1.81 V at the pin.  Below 6.4 V for 30 s: BEEPBOOP saves and shuts down.", 12, "#444")
+    s.text(42, 499, "Readings under 5 V are treated as a broken sense wire and ignored.", 12, "#444")
     s.text(30, 535, "Feeding 5 V into the GPIO header bypasses the Pi's own polyfuse: the BMS and the 5 A fuse are the protection. "
                     "Never plug the Pi's micro-USB in while the pack is on.", 13, "#555")
     s.save("power.svg")
@@ -246,44 +251,26 @@ def draw_power():
 
 # ---------------------------------------------------------------- audio
 def draw_audio():
-    s = Svg(1180, 640)
-    s.text(590, 34, "Audio: JustBoom → headphone/line-out jack;  I2S → MAX98357A → speaker;  plug in = speaker mutes",
+    s = Svg(1180, 520)
+    s.text(590, 34, "Audio: JustBoom → headphone / line-out jack;  I2S → MAX98357A → speaker (on / off from the Pi)",
            size=19, anchor="middle", weight="bold")
-    A, P, G = C["audio"], C["power"], C["gnd"]
+    A, P, G, D = C["audio"], C["power"], C["gnd"], C["data"]
     s.box(40, 90, 260, 170, "JustBoom DAC HAT", "PCM5122, I2S from the Pi\nline out L / R / GND\n(RCA + 3.5 mm jacks removed;\nwire to their pads)")
-    s.box(440, 90, 230, 170, "HP / LINE OUT", "PJ-324M 3.5 mm, back wall x72\nT = L   R = R   S = GND\nT-NC: lifts when a plug is in\nR-NC: unused")
-    s.box(820, 90, 300, 170, "MAX98357A", "I2S class-D amp, 3 W\nBCLK ← header pin 12\nLRC ← header pin 35\nDIN ← header pin 40\nVin ← 5 V,  GAIN open (9 dB)\nSD ← mute transistor")
+    s.box(440, 90, 230, 170, "HP / LINE OUT", "PJ-324M 3.5 mm, back wall\nT = L   R = R   S = GND\nswitch contacts unused:\nthe speaker does NOT\nmute on plug-in")
+    s.box(820, 90, 300, 170, "MAX98357A", "I2S class-D amp, 3 W\nBCLK ← header pin 12\nLRC ← header pin 35\nDIN ← header pin 40\nVin ← 5 V,  GAIN open (9 dB)\nSD ← header pin 37 (GPIO26)")
     s.box(870, 360, 200, 90, "SPEAKER", "3 W 8 Ω cavity\n+ / − only, never to GND")
     s.line([(300, 140), (440, 140)], A, arrow=True); s.text(370, 132, "L", 12, A, "middle")
     s.line([(300, 170), (440, 170)], A, arrow=True); s.text(370, 162, "R", 12, A, "middle")
     s.line([(300, 200), (440, 200)], G); s.text(370, 192, "GND", 12, G, "middle")
-    s.line([(170, 260), (170, 300), (760, 300), (760, 150), (820, 150)], C["data"], arrow=True, dash="8 5")
-    s.text(465, 318, "same I2S stream (header pins 12 / 35 / 40), JustBoom is clock master, no config change", 12, C["data"], "middle")
+    s.line([(170, 260), (170, 300), (760, 300), (760, 150), (820, 150)], D, arrow=True, dash="8 5")
+    s.text(465, 318, "same I2S stream (header pins 12 / 35 / 40), JustBoom is clock master, no config change", 12, D, "middle")
     s.line([(970, 260), (970, 360)], A, arrow=True)
-    # mute circuit
-    s.rect(40, 380, 760, 230, fill="#fafafa", stroke="#999", r=8)
-    s.text(60, 405, "Headphone mute (5 parts on perfboard)", 15, weight="bold")
-    # draw: T-NC -- 100k -- DET ; DET -- 1M -- 3V3 ; DET -- 2.2uF -- GND ; DET -> NPN base ; C -> SD ; E -> GND
-    s.text(60, 470, "HP T-NC", 13, A, weight="bold")
-    s.line([(130, 465), (180, 465)], "#333")
-    s.rect(180, 452, 70, 26, fill="#fff", stroke="#333", r=3); s.text(215, 470, "100k", 12, anchor="middle")
-    s.line([(250, 465), (330, 465)], "#333")
-    s.circle(330, 465, 5, "#333", stroke="none"); s.text(330, 448, "DET", 13, weight="bold", anchor="middle")
-    s.line([(330, 465), (330, 430)], "#333"); s.rect(300, 405, 60, 24, fill="#fff", stroke="#333", r=3)
-    s.text(330, 422, "1M", 12, anchor="middle"); s.text(370, 422, "→ 3V3 (pin 1)", 12, P)
-    s.line([(330, 465), (330, 510)], "#333"); s.line([(312, 510), (348, 510)], "#333", sw=3); s.line([(312, 518), (348, 518)], "#333", sw=3)
-    s.line([(330, 518), (330, 545)], G); s.text(330, 562, "2.2 µF → GND", 12, anchor="middle")
-    s.line([(330, 465), (470, 465)], "#333")
-    s.circle(500, 470, 30, "#fff", stroke="#333"); s.text(500, 475, "NPN", 12, anchor="middle", weight="bold")
-    s.text(440, 458, "B", 12, anchor="middle")
-    s.line([(515, 445), (560, 420), (700, 420)], "#333"); s.text(530, 428, "C", 12)
-    s.text(800, 345, "to amp SD", 13, weight="bold")
-    s.line([(515, 495), (560, 520), (620, 520)], G); s.text(530, 530, "E", 12); s.text(625, 525, "→ GND", 13)
-    s.text(60, 590, "No plug: T-NC touches the tip (0 V), NPN off, amp plays.  Plug in: 1M pulls DET up, NPN pulls SD low, amp shuts down.",
-           12, "#555")
-    s.line([(555, 260), (555, 345), (20, 345), (20, 465), (58, 465)], A, dash="4 3")
-    s.line([(700, 420), (790, 420), (790, 270), (860, 270), (860, 260)], "#333", arrow=True)
-    s.text(860, 520, "LINE IN jack (back wall x24):\nleads soldered to T / R / S,\nnot connected yet (no input\nhardware: see TODO)", 13, "#555")
+    s.rect(40, 360, 760, 130, fill="#fafafa", stroke="#999", r=8)
+    s.text(60, 388, "Speaker on / off (MASTER screen, green knob)", 15, weight="bold")
+    s.text(60, 414, "OTTO drives GPIO26 (pin 37) low to switch the amp off, and leaves it floating to play;", 13)
+    s.text(60, 434, "the amp's own pull-up on SD then turns it on. Headphones and the speaker play together", 13)
+    s.text(60, 454, "unless the speaker is switched off. The setting is saved.", 13)
+    s.text(60, 478, "LINE IN: the back-wall IN hole is closed with a printed blanking plug (no input hardware).", 13, "#555")
     s.save("audio.svg")
 
 
@@ -297,7 +284,7 @@ PICO_L = [  # pin 1..20 (left side, top to bottom, USB at top)
     ("GP14", "enc 1 DT", "blue"), ("GP15", "enc 1 SW", "blue")]
 PICO_R = [  # pin 40..21 (right side, top to bottom)
     ("VBUS", "", None), ("VSYS", "← buck 5 V", "power"), ("GND", "← buck GND, KY-040 GND", "gnd"), ("3V3_EN", "", None),
-    ("3V3 OUT", "→ all KY-040 +", "power"), ("ADC_VREF", "", None), ("GP28", "spare", None), ("GND", "", "gnd"),
+    ("3V3 OUT", "→ all KY-040 +", "power"), ("ADC_VREF", "", None), ("GP28", "battery sense (120k / 33k)", "power"), ("AGND", "33k of the battery sense", "gnd"),
     ("GP27", "enc 4 SW", "red"), ("GP26", "enc 4 DT", "red"), ("RUN", "", None), ("GP22", "enc 4 CLK", "red"),
     ("GND", "", "gnd"), ("GP21", "enc 3 SW", "yellow"), ("GP20", "enc 3 DT", "yellow"), ("GP19", "enc 3 CLK", "yellow"),
     ("GP18", "enc 2 SW", "green"), ("GND", "", "gnd"), ("GP17", "enc 2 DT", "green"), ("GP16", "enc 2 CLK", "green")]
@@ -336,25 +323,24 @@ def draw_system():
     s = Svg(1200, 800)
     s.text(600, 34, "BEEPBOOP: how everything connects", size=22, anchor="middle", weight="bold")
     P, A, D, U, SP = C["power"], C["audio"], C["data"], C["uart"], C["spi"]
-    s.box(40, 80, 230, 230, "POWER", "2× 18650 (2S)\n↓\n2S BMS\n↓\n5 A fuse\n↓\nlatching switch\n↓\n5 V buck (4.9 V)", fill="#fff3f3")
+    s.box(40, 80, 230, 230, "POWER", "2× 18650 (2S)\n↓\n2S BMS\n↓\n5 A fuse\n↓\nlatching switch\n↓\n5 V buck (4.9 V)\n(pack voltage → Pico GP28)", fill="#fff3f3")
     s.box(40, 340, 230, 70, "USB-C charger", "left wall, charges the pack", fill="#fff3f3")
     s.line([(155, 340), (155, 310)], P, arrow=True)
     s.box(420, 260, 320, 210, "Raspberry Pi 2B", "+ JustBoom DAC HAT stacked on top\n5 V in through the HAT's P2 breakout\nOTTO + beepboop-keys services\nmicroSD (reach through floor slot)", fill="#eef5ff")
     s.box(420, 80, 320, 110, "Adafruit PiTFT 2.2\"", "320 × 240, ILI9340, not stacked:\n7 hand-wired leads to P2\n(SPI0 + DC on GPIO25)", fill="#eafaf5")
     s.line([(580, 260), (580, 190)], SP, arrow=True); s.text(590, 230, "SPI", 13, SP, weight="bold")
-    s.box(890, 80, 270, 110, "Raspberry Pi Pico", "QMK firmware\nscans keys + encoders\nsends key frames over UART", fill="#fff7ee")
+    s.box(890, 80, 270, 110, "Raspberry Pi Pico", "QMK firmware\nscans keys + encoders, reads battery\nsends frames over UART", fill="#fff7ee")
     s.box(890, 230, 270, 90, "30 keys + 4 encoders", "5×6 diode matrix (switch plate)\nEC11 on KY-040 boards", fill="#fff7ee")
     s.line([(1025, 230), (1025, 190)], D, arrow=True)
     s.line([(890, 150), (800, 150), (800, 330), (740, 330)], U, arrow=True)
     s.text(810, 250, "UART\n115200\npins 8/10", 12, U, weight="bold")
-    s.box(890, 380, 270, 100, "MAX98357A amp", "listens to the I2S bus\nmuted by the HP jack", fill="#f6effa")
+    s.box(890, 380, 270, 100, "MAX98357A amp", "listens to the I2S bus\non / off from Pi pin 37", fill="#f6effa")
     s.box(890, 520, 270, 70, "Speaker", "3 W 8 Ω, top-left grille", fill="#f6effa")
     s.line([(1025, 480), (1025, 520)], A, arrow=True)
     s.line([(740, 420), (890, 420)], A, arrow=True); s.text(815, 412, "I2S", 13, A, "middle", "bold")
-    s.box(420, 540, 320, 90, "HP / LINE OUT jack (3.5 mm)", "back wall; plug in → speaker off", fill="#f6effa")
+    s.box(420, 540, 320, 90, "HP / LINE OUT jack (3.5 mm)", "back wall; speaker keeps playing", fill="#f6effa")
     s.line([(580, 470), (580, 540)], A, arrow=True); s.text(590, 515, "analog L/R", 12, A, weight="bold")
-    s.line([(740, 585), (860, 585), (860, 460), (890, 460)], A, dash="5 4", arrow=True); s.text(752, 605, "mute", 12, A)
-    s.box(420, 670, 320, 80, "LINE IN jack (3.5 mm)", "wired to leads only: no input yet", fill="#f4f4f6")
+    s.box(420, 670, 320, 80, "LINE IN hole", "closed with a blanking plug: no input", fill="#f4f4f6")
     s.box(40, 470, 230, 120, "I/O plate (right wall)", "Pi's own Ethernet + 4 USB\nswappable per Pi model", fill="#eef5ff")
     s.line([(270, 530), (420, 400)], D, arrow=True)
     # 5V feed
