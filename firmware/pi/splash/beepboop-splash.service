@@ -1,0 +1,16 @@
+[Unit]
+Description=BEEPBOOP boot splash on the PiTFT
+# Early boot: runs alongside udev coldplug, waits for the PiTFT framebuffer itself
+# (beepboop-splash --find), so it doesn't sit in the udev queue behind everything else.
+DefaultDependencies=no
+After=systemd-modules-load.service
+# Boot only: never (re)start while the system is going down.
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/beepboop-splash --find
+
+[Install]
+WantedBy=sysinit.target

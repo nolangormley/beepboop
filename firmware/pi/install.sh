@@ -60,4 +60,6 @@ usermod -aG audio,input,video,gpio "$user"
 systemctl daemon-reload
 systemctl enable beepboop-keys.service beepboop-otto.service
 
+sh "$here/pi/splash/install-splash.sh"
+
 echo "== done. Reboot to load the PiTFT overlay and free the UART:  sudo reboot"
