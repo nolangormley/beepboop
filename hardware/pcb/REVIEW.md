@@ -112,8 +112,12 @@ In rough order of how much they worry me:
 
 ## Things not yet done
 
-- Routing: 7 connections are still open (listed in README, Routing). DRC is otherwise clean. The
-  RP2040 block was moved over the Pi for routing room, with a +3V3 island in the In2 (+5V) layer.
+- Routing: 1 connection is still open (ENC1_B, see README, Routing), plus one 0.025 mm clearance
+  error at the crystal lead. The RP2040 block was moved over the Pi for routing room, with a +3V3
+  island in the In2 (+5V) layer. To keep the pin rows free, the RP2040's decoupling is not one cap
+  per pin: the cap for IOVDD pins 1 / 10 sits about 11 mm away on the +3V3 island (C31 at the
+  corner is the nearest one to pin 1), the 1u on VREG_VOUT/DVDD sits at the bottom-right corner, and
+  the IOVDD 22 cap is below the RUN parts. Please say whether that is acceptable.
   Please look at the buck and charger loops, which an autorouter doesn't optimise.
 - JLC stock check for this BOM. The PCM5102A had good stock in December. The TPA6132A2 is LCSC C69901. The RP2040 passives are now 0402 (C1525, C52923, C1548, C11702, C25744).
 - Nothing has been simulated. No board has been built.

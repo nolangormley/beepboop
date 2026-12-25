@@ -5,8 +5,8 @@ and the charger / protection / buck modules. Any 40-pin Raspberry Pi plugs into 
 like a HAT turned upside down: the target is the **Pi Zero 2 WH** (the Zero 2 W with the header
 already fitted), and the 2B / 3B / 3B+ / 4 also fit. The Pi 5 is out of scope.
 
-Status: **schematic re-checked against the datasheets (rev 0.2), placed, routed except 7
-connections (see [Routing](#routing)), not yet fabricated. Don't order until DRC shows 0 unconnected.** For a design review, start with [REVIEW.md](REVIEW.md): it lists what
+Status: **schematic re-checked against the datasheets (rev 0.2), placed, routed except 1
+connection (see [Routing](#routing)), not yet fabricated. Don't order until DRC shows 0 unconnected.** For a design review, start with [REVIEW.md](REVIEW.md): it lists what
 was checked, what changed in rev 0.2 and the open questions.
 
 | File | What it is |
@@ -206,13 +206,20 @@ Flashing from the Pi, with no case opening (openocd 0.12+):
      wherever there is room. Then `gen/fixroute.py`, a small grid router, finishes whatever
      Freerouting left open. `gen/critical.py` pre-routes the RP2040's flash, USB and crystal nets
      before Freerouting runs.
-- **Still open (Dec 25):** 7 connections. DRC is otherwise clean: no clearance, short or edge
-  errors, only silkscreen warnings. They are best finished in KiCad's interactive router with
-  shove mode, in about half an hour: AUX_GP24, COL3, ROW0 and ROW4 at the RP2040's pins, ENC1_B,
-  UART_PI_RX, and the USB-C D+ pair (A6 to B6).
+- **Still open (Dec 25):** 1 connection, ENC1_B from RP2040 pin 17 (bottom pin row) to encoder 1,
+  plus one 0.025 mm clearance error where the crystal's XOUT lead passes a +3V3 via. Each full
+  automatic round now ends with exactly one RP2040 pin boxed in (a different one each round), so the
+  last one is quickest to finish in KiCad's interactive router with shove mode.
+- **Clean-up steps after Freerouting** (`gen/build.sh`): `fixroute.py --rip` (grid A*, lifts the
+  nets in the way and re-routes them, tries several orders, 5 min budget per connection, last resort
+  a short hop on In1), `tidy.py` (removes the stubs and dead ends DRC reports as dangling, only where
+  that opens nothing), `widen.py`.
 - **Placement changes made for routing:** the RP2040 block moved out from between the keys to
   the open area over the Pi, where the bottom-side parts are under 2 mm tall and the Pi sits
   about 19.5 mm below. Its passives are 0402. It has a +3V3 island in the In2 (+5V) layer.
+  Its decoupling caps sit at the package corners or out on the island, never in front of a pin
+  row (every cap there boxed in a GPIO). The crystal lines leave straight down before turning, so
+  the encoder pins between them and the corner keep room for their vias.
 - **Track widths:** 0.15 mm signals (needed for the 0.4 mm-pitch RP2040), 0.4 mm +5V / USB VBUS /
   speaker, and the battery path at 0.4 mm only where it enters the 0.5 mm-pitch charger pins, 0.6-1 mm
   elsewhere (`gen/widen.py`, run last).

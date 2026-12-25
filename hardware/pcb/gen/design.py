@@ -146,13 +146,15 @@ C('10u', 'CHG_PMID', 'GND', 'power', pos=(PX - 3, 64.0))
 C('10u', 'CHG_PMID', 'GND', 'power', pos=(PX, 64.0))
 part('L', 'Device:L', 'Inductor_SMD:L_Changjiang_FNR4020S', '1uH 4A', {'1': 'CHG_PMID', '2': 'CHG_SW'},
      'power', pos=(PX + 5.5, 64.5), mpn='FNR4020S1R0MT', lcsc='C167822')
-C('47n', 'CHG_BTST', 'CHG_SW', 'power', pos=(PX + 4.5, 59.5))
+# BTST (pin 12) and SW (17/18) meet at the same corner of the part, which on this bottom-side part is
+# the board's left side: the boost cap sits right there.
+C('47n', 'CHG_BTST', 'CHG_SW', 'power', pos=(PX - 4.0, 58.0), rot=90)
 C('4.7u', 'CHG_REGN', 'GND', 'power', pos=(PX + 4.5, 55.5))
 C('22u', 'CHG_SNS', 'GND', 'power', pos=(PX - 4.0, 54.0), fp=FP_C12)
 C('22u', 'CHG_SNS', 'GND', 'power', pos=(PX - 4.0, 50.5), fp=FP_C12)
 C('10u', 'VBAT', 'GND', 'power', pos=(PX + 4.5, 52.0), fp=FP_C12)
 C('10u', 'VBAT', 'GND', 'power', pos=(PX + 4.5, 48.5), fp=FP_C12)
-R('750', 'CHG_ILIM', 'GND', 'power', pos=(PX - 4.0, 58.0), note='ILIM: 1110/R = 1.48 A input')
+R('750', 'CHG_ILIM', 'GND', 'power', pos=(PX + 4.5, 59.5), note='ILIM: 1110/R = 1.48 A input')
 # TS: fixed divider that looks like a 10k NTC at 25 C. Swap R-NTC for a 103AT NTC on the cells if wanted.
 R('5.23k', 'CHG_REGN', 'CHG_TS', 'power', pos=(PX - 4.0, 47.0))
 R('30.1k', 'CHG_TS', 'GND', 'power', pos=(PX - 1.0, 47.0))
@@ -278,10 +280,16 @@ part('Y', 'Device:Crystal_GND24', 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm', '12
 R('1k', 'RP_XOUT', 'RP_XTAL', 'mcu', pos=(MX + 4.5, MY - 7.5), fp=FP_R04)
 C('15p', 'RP_XIN', 'GND', 'mcu', pos=(MX + 10.5, MY - 7.5), fp=FP_C04)
 C('15p', 'RP_XTAL', 'GND', 'mcu', pos=(MX + 10.5, MY - 2.5), fp=FP_C04)
-for i, (dx, dy) in enumerate([(-5.0, -5.5), (-2.0, -5.5), (5.5, 2.0), (5.5, 4.5), (-0.5, 5.5), (-3.0, 5.5)]):
-    C('100n', '+3V3', 'GND', 'mcu', pos=(MX + dx, MY + dy), fp=FP_C04)
+# IOVDD 100n caps.  Keep them off the pin rows' fronts (the GPIO escapes need those lanes): the one for
+# pins 1 / 10 is not on the right side at all (every spot there is in some GPIO's way, and the placer
+# nudges it back into the pin row): it sits out on the island, and C31 at the corner covers pin 1;
+# the one for pin 22 sits below the RUN parts, not under the SWD pins.  The +3V3 island under them
+# keeps the path short.
+for i, (dx, dy, rot) in enumerate([(-5.0, -5.5, 0), (-2.0, -10.5, 0), (-11.0, -12.0, 0), (5.5, 4.5, 0), (-0.5, 5.5, 0), (-3.0, 5.5, 0)]):
+    C('100n', '+3V3', 'GND', 'mcu', pos=(MX + dx, MY + dy), rot=rot, fp=FP_C04)
 C('1u', '+3V3', 'GND', 'mcu', pos=(MX - 5.5, MY + 5.5), fp=FP_C04)        # VREG_VIN
-C('1u', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY - 2.0), fp=FP_C04)        # VREG_VOUT
+# VREG_VOUT / DVDD 1u at the chip's corner by DVDD (pin 23): in front of a pin row it blocks the key-column escapes
+C('1u', '+1V1', 'GND', 'mcu', pos=(MX + 4.0, MY - 4.3), fp=FP_C04)
 C('100n', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY + 7.0), fp=FP_C04)
 R('10k', 'RP_RUN', '+3V3', 'mcu', pos=(MX - 5.0, MY - 8.5), fp=FP_R04)   # RUN is on the bottom pin row
 C('100n', 'RP_RUN', 'GND', 'mcu', pos=(MX - 2.0, MY - 8.5), fp=FP_C04)

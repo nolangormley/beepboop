@@ -8,7 +8,7 @@ routing and must be refilled afterwards (gen/finish.py does this).  Prints what 
 in its way (at most three nets), routes, and re-routes the lifted pieces; if any of them fails,
 everything is put back.
 """
-import heapq, math, re, sys
+import heapq, itertools, math, re, sys, time
 import numpy as np
 import pcbnew
 
@@ -244,6 +244,8 @@ def route(a, bpt, net, w, CLR=CLR, MARGIN=MARGIN, probe=False):
 PROTECTED = {'GND', '+5V', '+3V3', 'VBAT', 'BATT_P', 'BATT_N', 'PROT_D', 'BUCK_SW', 'CHG_SW', 'CHG_PMID', 'CHG_SNS', 'USB_VBUS'}
 
 
+LIFT_MAX = 6
+DEADLINE = [float('inf')]   # per-connection time budget for the rip-up searches
 GRAVE = []      # removed items must outlive the board save (SWIG ownership)
 PROTECTED.add('+1V1')
 
@@ -281,35 +283,154 @@ def try_rip(a, c, net, w):
         print('  no path even through other signals'); return None
     names = set()
     for t in list(b.GetTracks()):
-        if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetname() in PROTECTED or t.GetNetname() == net or t.IsLocked():
+        if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetname() in PROTECTED or t.GetNetname() == net:
             continue
         for m in made:
             layers = [l for l in LAYERS if m.IsOnLayer(l) and t.IsOnLayer(l)]
             if any(t.GetEffectiveShape(l).Collide(m.GetEffectiveShape(l), MM(CLR + 0.05)) for l in layers):
                 names.add(t.GetNetname()); break
-    if not names or len(names) > 6:
+    if not names or len(names) > LIFT_MAX:
         print('  in the way:', sorted(names)); return None
     victims = [t for t in b.GetTracks() if t.GetNetname() in names]
     for t in victims:
         b.Remove(t)
     added = []
-    def undo():
+    def clear():
         for x in added:
             b.Remove(x); GRAVE.append(x)
-        for t in victims:
-            b.Add(t)
+        del added[:]
+    # route the connection and the lifted nets again; the order matters where they share a pin row,
+    # so try every order (first the connection itself) while there are only a few of them
+    orders = [[None] + sorted(names)]
+    S = sorted(names)
+    if len(S) <= 3:
+        orders += [list(o) for o in itertools.permutations([None] + S) if list(o) != orders[0]]
+    else:
+        orders += [S + [None], S[::-1] + [None]] + [[n, None] + [m for m in S if m != n] for n in S]
+    for order in orders:
+        if time.time() > DEADLINE[0]:
+            print('  out of time'); break
+        why = None
+        for n in order:
+            r = route(a, c, net, w) if n is None else route_net(n)
+            if not r:
+                why = 'no path after lifting' if n is None else 'could not re-route lifted ' + n
+                break
+            added += r
+        if why is None:
+            GRAVE.extend(victims)
+            return sorted(names)
+        print('  ' + why, [n or net for n in order])
+        clear()
+    for t in victims:
+        b.Add(t)
+    return None
+
+
+def pieces(net):
+    """The separate copper pieces of a signal net: lists of anchors (x, y, layers, net) per piece."""
+    pads = [p for f in sorted(b.GetFootprints(), key=lambda f: f.GetReference()) for p in f.Pads() if p.GetNetname() == net]
+    tr = [t for t in b.GetTracks() if t.GetNetname() == net]
+    par = list(range(len(pads) + len(tr)))
+    def find(i):
+        while par[i] != i:
+            par[i] = par[par[i]]; i = par[i]
+        return i
+    def join(i, j):
+        par[find(i)] = find(j)
+    ends = {}      # (x, y, layer) -> item index
+    for k, t in enumerate(tr):
+        i = len(pads) + k
+        if t.Type() == pcbnew.PCB_VIA_T:
+            for l in LAYERS + (pcbnew.In1_Cu,):
+                ends.setdefault((t.GetPosition().x, t.GetPosition().y, l), []).append(i)
+        else:
+            for e in (t.GetStart(), t.GetEnd()):
+                ends.setdefault((e.x, e.y, t.GetLayer()), []).append(i)
+            for pi, p in enumerate(pads):
+                if p.IsOnLayer(t.GetLayer()) and (p.HitTest(t.GetStart()) or p.HitTest(t.GetEnd())):
+                    join(pi, i)
+    for lst in ends.values():
+        for i in lst[1:]:
+            join(lst[0], i)
+    groups = {}
+    for pi, p in enumerate(pads):
+        groups.setdefault(find(pi), []).append(pad_end(p))
+    for k, t in enumerate(tr):
+        if t.Type() == pcbnew.PCB_VIA_T:
+            continue
+        g = groups.setdefault(find(len(pads) + k), [])
+        for e in (t.GetStart(), t.GetEnd()):
+            if len(ends[(e.x, e.y, t.GetLayer())]) == 1:      # a loose end
+                g.append((pcbnew.ToMM(e.x), pcbnew.ToMM(e.y), [t.GetLayer()], net))
+    return [g for g in groups.values() if g]
+
+
+def reconnect(net, w=0.15):
+    """Join the pieces of a net that lost some tracks, nearest loose ends first. Returns new items or None."""
+    made = []
+    for _ in range(20):
+        if time.time() > DEADLINE[0]:
+            break
+        ps = pieces(net)
+        if len(ps) < 2:
+            return made
+        best = min(((math.hypot(x[0] - y[0], x[1] - y[1]), x, y) for i, p in enumerate(ps) for q in ps[i + 1:]
+                    for x in p for y in q), key=lambda t: t[0])
+        r = route(best[1], best[2], net, w) or route(best[1], best[2], net, 0.127, CLR=0.152)
+        if not r:
+            for m in made:
+                b.Remove(m); GRAVE.append(m)
+            return None
+        made += r
+    for m in made:          # out of time or tries: take back what was added
+        b.Remove(m); GRAVE.append(m)
+    return None
+
+
+def try_rip_local(a, c, net, w, grow=2.0):
+    """Like try_rip, but lift only the other nets' tracks near the blocked part of the path, then join
+    their loose ends again."""
+    made = route(a, c, net, w, probe=True)
+    if not made:
         return None
-    r = route(a, c, net, w)
-    if not r:
-        print('  still no path after lifting', sorted(names)); return undo()
-    added += r
-    for n in sorted(names):
-        r = route_net(n)
-        if r is None:
-            print('  could not re-route lifted', n); return undo()
-        added += r
-    GRAVE.extend(victims)
-    return sorted(names)
+    hit = []
+    for t in list(b.GetTracks()):
+        if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetname() in PROTECTED or t.GetNetname() == net:
+            continue
+        for m in made:
+            layers = [l for l in LAYERS if m.IsOnLayer(l) and t.IsOnLayer(l)]
+            if any(t.GetEffectiveShape(l).Collide(m.GetEffectiveShape(l), MM(CLR + 0.05)) for l in layers):
+                hit.append(t); break
+    if not hit:
+        return None
+    win = hit[0].GetBoundingBox()
+    for t in hit[1:]:
+        win.Merge(t.GetBoundingBox())
+    win.Inflate(MM(grow))
+    names = sorted({t.GetNetname() for t in hit})
+    victims = [t for t in b.GetTracks() if t.GetNetname() in names and t.GetBoundingBox().Intersects(win)]
+    for t in victims:
+        b.Remove(t)
+    added = []
+    for order in [[None] + names, names + [None]] + [[n, None] + [m for m in names if m != n] for n in names]:
+        if time.time() > DEADLINE[0]:
+            print('  out of time'); break
+        ok = True
+        for n in order:
+            r = route(a, c, net, w) if n is None else reconnect(n)
+            if r is None or r is False:
+                print('  local: failed at', n or net, [n or net for n in order]); ok = False; break
+            added += r
+        if ok:
+            GRAVE.extend(victims)
+            return names
+        for x in added:
+            b.Remove(x); GRAVE.append(x)
+        added = []
+    for t in victims:
+        b.Add(t)
+    return None
 
 
 if __name__ == '__main__':
@@ -318,20 +439,35 @@ if __name__ == '__main__':
     for a, c in parse_pairs():
         net = a[3] or c[3]
         w = WIDTH.get(net, 0.15)
+        DEADLINE[0] = time.time() + 300
         if route(a, c, net, w) or route(a, c, net, 0.127, CLR=0.152, MARGIN=25.0):
             ok += 1; print('routed', net)
             continue
         ripped = try_rip(a, c, net, w) if '--rip' in sys.argv else None
         if ripped is None and '--rip' in sys.argv:
             ripped = try_rip(a, c, net, 0.127)
+        if ripped is None and '--rip' in sys.argv:
+            ripped = try_rip_local(a, c, net, w) or try_rip_local(a, c, net, w, grow=4.0)
         if not ripped and net in ('+3V3', '+5V'):
             # a supply pin with no surface path: drop it to its In2 plane with a via instead
             for e in (a, c):     # each end to the plane: the plane then joins them
                 if e[2] != [pcbnew.F_Cu, pcbnew.B_Cu] and plane_ok(net, e[0], e[1]) and route(e, None, net, w):
                     ripped = ['(via to its plane)']
+        if not ripped and net not in PROTECTED:
+            # last resort: let the path use In1 (the ground plane) too, at a high cost, so it only takes
+            # the short hop it can't find elsewhere; the plane refills around it
+            keep = LAYERS, LAYER_COST, NL
+            LAYERS, LAYER_COST, NL = LAYERS + (pcbnew.In1_Cu,), LAYER_COST + (8.0,), NL + 1
+            try:
+                r = route(a, c, net, w) or route(c, a, net, w)
+            finally:
+                LAYERS, LAYER_COST, NL = keep
+            if r:
+                n1 = sum(t.GetLength() for t in r if t.Type() == pcbnew.PCB_TRACE_T and t.GetLayer() == pcbnew.In1_Cu)
+                ripped = ['(%.1f mm of it on the In1 ground plane)' % pcbnew.ToMM(n1)]
         if ripped:
             ok += 1; print('routed', net, 'by moving', ', '.join(ripped))
         else:
-            bad += 1; print('FAILED', net, a[:2], c[:2])
+            bad += 1; print('FAILED', net, a[:2], c[:2] if c else 'its plane')
     print('fixroute: routed', ok, 'failed', bad)
     pcbnew.SaveBoard(sys.argv[1], b)

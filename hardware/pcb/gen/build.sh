@@ -16,6 +16,9 @@ docker run --rm -u "$(id -u)" -e HOME=/tmp -v "$PWD/..":/w -w /w/pcb kicad/kicad
   cd $OUT && kicad-cli sch erc -o erc.rpt beepboop-main.kicad_sch && kicad-cli pcb drc -o drc.rpt beepboop-main.kicad_pcb &&
   if [ '$SES' != '-' ]; then for pass in 1 2 3; do
     grep -q '^\[unconnected_items\]' drc.rpt || break
-    cd /w/pcb && python3 gen/fixroute.py $OUT/beepboop-main.kicad_pcb $OUT/drc.rpt --rip && python3 gen/refill.py $OUT/beepboop-main.kicad_pcb &&
+    cd /w/pcb && python3 -u gen/fixroute.py $OUT/beepboop-main.kicad_pcb $OUT/drc.rpt --rip && python3 gen/refill.py $OUT/beepboop-main.kicad_pcb &&
     cd $OUT && kicad-cli pcb drc -o drc.rpt beepboop-main.kicad_pcb; done;
+    for pass in 1 2 3 4; do
+      grep -q '^\[\(track\|via\)_dangling\]' drc.rpt || break
+      cd /w/pcb && python3 gen/tidy.py $OUT/beepboop-main.kicad_pcb $OUT/drc.rpt && cd $OUT && kicad-cli pcb drc -o drc.rpt beepboop-main.kicad_pcb; done;
     cd /w/pcb && python3 gen/widen.py $OUT/beepboop-main.kicad_pcb && cd $OUT && kicad-cli pcb drc -o drc.rpt beepboop-main.kicad_pcb; fi"
