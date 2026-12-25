@@ -7,6 +7,9 @@ hardware/case/params.scad).  PCB coordinates are X = x, Y = 140 - y.
 import csv, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# AUDIO = '5102': PCM5102A DAC as I2S slave of the Pi (overlay hifiberry-dac), no line-in, no oscillators.
+# AUDIO = '5122': PCM5122/5142 clock master + 2 oscillators + PCM1808 line-in (overlay hifiberry-dacplusadc).
+AUDIO = os.environ.get('BEEPBOOP_AUDIO', '5102')
 
 parts = []          # list of dicts
 _refcount = {}
@@ -52,8 +55,8 @@ pi_pins = {
     '16': 'RP_SWDIO', '17': '+3V3_PI', '18': 'RP_RUN', '19': 'LCD_MOSI', '20': 'GND',
     '21': 'LCD_MISO', '22': 'LCD_DC', '23': 'LCD_SCK', '24': 'LCD_CS', '25': 'GND',
     '26': 'GPIO7', '27': None, '28': None, '29': 'PWR_HOLD', '30': 'GND',
-    '31': 'HP_DET', '32': 'LCD_BL', '33': 'AMP_EN', '34': 'GND', '35': 'I2S_LRCK',
-    '36': 'CHG_INT', '37': 'GPIO26', '38': 'I2S_ADC', '39': 'GND', '40': 'I2S_DAC',
+    '31': 'GPIO6', '32': 'LCD_BL', '33': 'GPIO13', '34': 'GND', '35': 'I2S_LRCK',
+    '36': 'CHG_INT', '37': 'AMP_EN', '38': 'I2S_ADC' if AUDIO != '5102' else 'GPIO20', '39': 'GND', '40': 'I2S_DAC',
 }
 part('J', 'Connector:Raspberry_Pi_2_3', 'Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical',
      'Pi 40-pin (socket, underside)', pi_pins, 'pi', pos='PI', side='B', r='J1',
@@ -76,8 +79,8 @@ R('100k', 'LCD_BL', 'GND', 'pi', pos=(125.0, 116.5), rot=90)
 R('10k', 'BL_GATE', '+3V3', 'pi', pos=(129.0, 116.5), rot=90)
 
 # spare Pi GPIO + RP2040 SWD on 2.54 mm pads (debug / expansion)
-part('J', 'Connector_Generic:Conn_01x05', 'Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical',
-     'PI_GPIO', {'1': '+3V3_PI', '2': 'GPIO7', '3': 'GPIO17', '4': 'GPIO26', '5': 'GND'},
+part('J', 'Connector_Generic:Conn_01x07', 'Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical',
+     'PI_GPIO', {'1': '+3V3_PI', '2': 'GPIO7', '3': 'GPIO17', '4': 'GPIO6', '5': 'GPIO13', '6': 'GPIO20' if AUDIO == '5102' else 'GND', '7': 'GND'},
      'pi', pos=(250.0, 85.0), rot=0, side='B', r='J3', dnp=True)
 part('J', 'Connector_Generic:Conn_01x03', 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical',
      'RP_SWD', {'1': 'RP_SWCLK', '2': 'RP_SWDIO', '3': 'GND'}, 'pi', pos=(145.0, 56.0), rot=90, side='B', r='J4', dnp=True)
@@ -85,19 +88,25 @@ part('J', 'Connector_Generic:Conn_01x03', 'Connector_PinHeader_2.54mm:PinHeader_
 # off-board audio + speaker (JST-PH, wired to the panel jacks / speaker)
 part('J', 'Connector_Generic:Conn_01x02', 'Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical',
      'SPEAKER', {'1': 'SPK_P', '2': 'SPK_N'}, 'pi', pos=(108.5, 101.0), rot=90, side='B', r='J5')
-part('J', 'Connector_Generic:Conn_01x04', 'Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical',
-     'HEADPHONE', {'1': 'HP_L', '2': 'HP_R', '3': 'GND', '4': 'HP_DET_RAW'}, 'pi', pos=(108.5, 89.0), rot=90, side='B', r='J6',
-     note='PJ-324M: 1 tip, 2 ring, 3 sleeve, 4 tip NC (switch) contact')
 part('J', 'Connector_Generic:Conn_01x03', 'Connector_JST:JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical',
+     'HEADPHONE', {'1': 'HP_L', '2': 'HP_R', '3': 'GND'}, 'pi', pos=(108.5, 89.0), rot=90, side='B', r='J6',
+     note='PJ-324M: 1 tip, 2 ring, 3 sleeve. No headphone detect: the speaker is switched in software (pin 37)')
+if AUDIO != '5102':
+  part('J', 'Connector_Generic:Conn_01x03', 'Connector_JST:JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical',
      'LINE_IN', {'1': 'LINE_L', '2': 'LINE_R', '3': 'GND'}, 'pi', pos=(108.5, 79.5), rot=90, side='B', r='J7')
 part('J', 'Connector_Generic:Conn_01x05', 'Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical',
-     'AUX_ADC', {'1': '+3V3', '2': 'AUX_ADC1', '3': 'AUX_ADC2', '4': 'AUX_ADC3', '5': 'GND'},
-     'pi', pos=(232.0, 92.0), rot=0, side='B', r='J8', note='3 pots / expression pedal into RP2040 ADC1-3')
+     'AUX', {'1': '+3V3', '2': 'AUX_ADC', '3': 'AUX_GP23', '4': 'AUX_GP24', '5': 'GND'},
+     'pi', pos=(232.0, 92.0), rot=0, side='B', r='J8', note='pot / pedal into RP2040 GP29 (ADC3) + 2 spare GPIO')
 
 # mounting: 4x M2.5 for the Pi (M-F standoffs, male end into panel inserts), 3x M2 board -> panel
 for i, (hx, hy) in enumerate(PI_HOLES):
     part('H', 'Mechanical:MountingHole', 'MountingHole:MountingHole_2.7mm_M2.5', 'M2.5 Pi standoff', {}, 'pi',
          pos=(hx, hy), side='F', r=f'H{i+1}')
+# Pi Zero 2 W/WH: same header position relative to the two holes on the header edge (58 mm apart), its
+# other two holes are 23 mm from them instead of 49 mm. Two extra holes let a Zero hang from the same socket.
+for i, (hx, hy) in enumerate([(PI_ORIGIN[0] + 3.5, PI_ORIGIN[1] + 29.5), (PI_ORIGIN[0] + 61.5, PI_ORIGIN[1] + 29.5)]):
+    part('H', 'Mechanical:MountingHole', 'MountingHole:MountingHole_2.7mm_M2.5', 'M2.5 Pi Zero standoff', {}, 'pi',
+         pos=(hx, hy), side='F', r=f'H{i+9}')
 for i, (hx, hy) in enumerate([(112.0, 74.5), (112.0, 126.0), (176.0, 126.0), (176.0, 74.5)]):
     part('H', 'Mechanical:MountingHole', 'MountingHole:MountingHole_2.2mm_M2', 'M2 to panel boss', {}, 'pi',
          pos=(hx, hy), side='F', r=f'H{i+5}')
@@ -179,9 +188,10 @@ part('J', 'Connector_Generic:Conn_01x04', 'Connector_JST:JST_PH_B4B-PH-K_1x04_P2
      note='12 mm latching pushbutton: C=1, NO=2, LED+=3, LED-=4')
 R('0', '+5V', 'PWR_LED', 'power', pos=(PX + 6.0, 16.5), note='LED ring has its own resistor (3-6 V); fit 100-330R for a bare LED')
 part('D', 'Diode:1N4148W', 'Diode_SMD:D_SOD-123', '1N4148W', {'1': 'EN_SW', '2': 'SW_OUT'}, 'power', pos=(PX - 6.0, 20.0), rot=90, lcsc='C81598')
-R('100k', 'EN_SW', 'BUCK_EN', 'power', pos=(PX - 6.0, 24.5), rot=90)
+# EN high is 1.6 V min and EN has ~245k inside to GND: 47k/100k keeps EN above 3 V down to a 6 V pack
+R('47k', 'EN_SW', 'BUCK_EN', 'power', pos=(PX - 6.0, 24.5), rot=90)
 part('D', 'Diode:1N4148W', 'Diode_SMD:D_SOD-123', '1N4148W', {'1': 'BUCK_EN', '2': 'PWR_HOLD'}, 'power', pos=(PX + 6.0, 24.5), rot=90, lcsc='C81598')
-R('47k', 'BUCK_EN', 'GND', 'power', pos=(PX - 6.0, 28.5), rot=90)
+R('100k', 'BUCK_EN', 'GND', 'power', pos=(PX - 6.0, 28.5), rot=90)
 R('100k', 'SW_OUT', 'PWR_SW_SENSE', 'power', pos=(PX + 6.0, 20.0), rot=90)
 R('47k', 'PWR_SW_SENSE', 'GND', 'power', pos=(PX + 6.0, 28.5), rot=90)
 
@@ -212,12 +222,14 @@ part('U', 'Regulator_Linear:AP2112K-3.3', 'Package_TO_SOT_SMD:SOT-23-5', 'AP2112
      note='analog 3V3 for the DAC (AVDD, CPVDD)')
 C('1u', '+5V', 'GND', 'power', pos=(168.0, 76.0))
 C('10u', '+3V3A', 'GND', 'power', pos=(176.0, 76.0))
-part('FB', 'Device:FerriteBead_Small', 'Inductor_SMD:L_0603_1608Metric', '600R@100MHz', {'1': '+5V', '2': '+5VA'},
-     'power', pos=(170.0, 84.0))
-C('10u', '+5VA', 'GND', 'power', pos=(173.5, 84.0))
+if AUDIO != '5102':    # 5 V analog supply for the PCM1808
+    part('FB', 'Device:FerriteBead_Small', 'Inductor_SMD:L_0603_1608Metric', '600R@100MHz', {'1': '+5V', '2': '+5VA'},
+         'power', pos=(170.0, 84.0))
+    C('10u', '+5VA', 'GND', 'power', pos=(173.5, 84.0))
 
-# battery voltage into RP2040 ADC0 (VBAT/4.03, 8.4 V -> 2.08 V)
-R('100k', 'VBAT', 'ADC_VBAT', 'power', pos=(BX + 6.0, BY - 1.0))
+# battery voltage into RP2040 GP28/ADC2, same divider as the hand-wired unit (120k/33k, ratio 4.64,
+# 8.4 V -> 1.81 V), taken after the power switch so it draws nothing when the unit is off.
+R('120k', 'SW_OUT', 'ADC_VBAT', 'power', pos=(BX + 6.0, BY - 1.0))
 R('33k', 'ADC_VBAT', 'GND', 'power', pos=(BX + 6.0, BY + 1.5))
 C('100n', 'ADC_VBAT', 'GND', 'power', pos=(BX + 9.0, BY + 1.5))
 
@@ -233,7 +245,7 @@ rp = {'1': '+3V3', '10': '+3V3', '22': '+3V3', '33': '+3V3', '42': '+3V3', '49':
       '2': 'UART_PI_RX', '3': 'UART_PI_TX',          # GP0 = TX -> Pi RXD (pin 10); GP1 = RX <- Pi TXD (pin 8)
       '19': 'GND', '20': 'RP_XIN', '21': 'RP_XOUT', '23': '+1V1', '50': '+1V1',
       '24': 'RP_SWCLK', '25': 'RP_SWDIO', '26': 'RP_RUN',
-      '37': 'RP_LED', '38': 'ADC_VBAT', '39': 'AUX_ADC1', '40': 'AUX_ADC2', '41': 'AUX_ADC3',
+      '37': 'RP_LED', '40': 'ADC_VBAT', '41': 'AUX_ADC', '35': 'AUX_GP23', '36': 'AUX_GP24',
       '43': '+3V3', '44': '+3V3', '45': '+1V1', '46': 'RP_USB_DN', '47': 'RP_USB_DP', '48': '+3V3',
       '51': 'QSPI_SD3', '52': 'QSPI_SCLK', '53': 'QSPI_SD0', '54': 'QSPI_SD2', '55': 'QSPI_SD1', '56': 'QSPI_SS',
       '57': 'GND'}
@@ -243,8 +255,9 @@ gp_pin = {0: '2', 1: '3', 2: '4', 3: '5', 4: '6', 5: '7', 6: '8', 7: '9', 8: '11
 for i in range(5):
     rp[gp_pin[2 + i]] = f'ROW{i}'
 for i in range(6):
-    rp[gp_pin[7 + i]] = f'COL{i}'
-ENC_PINS = [(13, 14, 15), (16, 17, 18), (19, 20, 21), (22, 23, 24)]   # A, B, SW (enc 4 moved off GP26/27 to free the ADC)
+    rp[gp_pin[12 - i]] = f'COL{i}'     # C0 on GP12 ... C5 on GP7, as the firmware (keyboard.json) has it
+# A, B, SW: identical to the hand-wired Pico build, so the same QMK .uf2 runs on this board
+ENC_PINS = [(13, 14, 15), (16, 17, 18), (19, 20, 21), (22, 26, 27)]
 for e, (a, b, s) in enumerate(ENC_PINS):
     rp[gp_pin[a]] = f'ENC{e+1}_A'; rp[gp_pin[b]] = f'ENC{e+1}_B'; rp[gp_pin[s]] = f'ENC{e+1}_SW'
 part('U', 'MCU_RaspberryPi:RP2040', 'Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm', 'RP2040', rp, 'mcu',
@@ -306,61 +319,95 @@ for e, ex in enumerate(ENC_X):
 # style overlays apply; plain "hifiberry-dacplus" works for DAC only.
 # =====================================================================
 AX, AY = 134.0, 82.0
-part('U', 'Audio:PCM5122PW', 'Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm', 'PCM5142PW',
-     {'1': '+3V3A', '2': 'DAC_CAPP', '3': 'GND', '4': 'DAC_CAPM', '5': 'DAC_VNEG', '6': 'DAC_OUTL', '7': 'DAC_OUTR',
-      '8': '+3V3A', '9': 'GND', '10': 'DAC_VCOM', '11': 'I2C_SDA', '12': 'I2C_SCL', '13': None, '14': None,
-      '15': 'OSC44_EN', '16': 'DAC_ADR2', '17': 'DAC_MODE1', '18': 'DAC_MODE2', '19': 'OSC48_EN', '20': 'MCLK',
-      '21': 'I2S_BCK', '22': 'I2S_DAC', '23': 'I2S_LRCK', '24': 'DAC_ADR1', '25': 'DAC_XSMT', '26': 'DAC_LDOO',
-      '27': 'GND', '28': '+3V3'},
-     'audio', pos=(AX, AY), rot=90, r='U9', mpn='PCM5142PWR', lcsc='C180370', note='Pin- and register-compatible PCM5122 (in stock at JLC). '+'I2C address 0x4D (ADR1=1, ADR2=0), master mode')
-C('2.2u', 'DAC_CAPP', 'DAC_CAPM', 'audio', pos=(AX - 6.0, AY + 4.0))
-C('2.2u', 'DAC_VNEG', 'GND', 'audio', pos=(AX - 3.0, AY + 4.0))
-C('10u', '+3V3A', 'GND', 'audio', pos=(AX + 0.0, AY + 4.5))
-C('100n', '+3V3A', 'GND', 'audio', pos=(AX + 3.0, AY + 4.5))
-C('100n', '+3V3A', 'GND', 'audio', pos=(AX - 9.0, AY + 4.0))     # CPVDD
-C('1u', 'DAC_VCOM', 'GND', 'audio', pos=(AX + 6.0, AY + 4.5))
-C('1u', 'DAC_LDOO', 'GND', 'audio', pos=(AX + 6.0, AY - 4.5))
-C('100n', '+3V3', 'GND', 'audio', pos=(AX + 9.0, AY - 4.5))       # DVDD
-R('10k', 'DAC_ADR1', '+3V3', 'audio', pos=(AX + 3.0, AY - 4.5))
-R('10k', 'DAC_ADR2', 'GND', 'audio', pos=(AX + 0.0, AY - 4.5))
-R('10k', 'DAC_MODE1', 'GND', 'audio', pos=(AX - 3.0, AY - 4.5), note='strap: I2C control. Verify against PCM5122 datasheet; swap to 3V3 position if needed')
-R('10k', 'DAC_MODE1', '+3V3', 'audio', pos=(AX - 3.0, AY - 7.0), dnp=True)
-R('10k', 'DAC_MODE2', 'GND', 'audio', pos=(AX - 6.0, AY - 4.5))
-R('10k', 'DAC_MODE2', '+3V3', 'audio', pos=(AX - 6.0, AY - 7.0), dnp=True)
-R('10k', 'DAC_XSMT', '+3V3', 'audio', pos=(AX - 9.0, AY - 4.5))
-# output RC (same as JustBoom / HiFiBerry) -> headphone / line jack
-R('470', 'DAC_OUTL', 'HP_L', 'audio', pos=(AX - 6.0, AY + 7.5))
-R('470', 'DAC_OUTR', 'HP_R', 'audio', pos=(AX - 3.0, AY + 7.5))
-C('2.2n', 'HP_L', 'GND', 'audio', pos=(AX - 6.0, AY + 10.0))
-C('2.2n', 'HP_R', 'GND', 'audio', pos=(AX - 3.0, AY + 10.0))
-# master clocks: 22.5792 MHz (44.1k family, PCM5122 GPIO3) / 24.576 MHz (48k family, GPIO6), tri-state outputs tied
-for i, (f, en, xl) in enumerate([('22.5792MHz', 'OSC44_EN', 'C2901572'), ('24.576MHz', 'OSC48_EN', 'C2901574')]):
-    ox = AX + 12.0
-    oy = AY - 4.0 + 7.0 * i
-    part('X', 'Oscillator:ASE-xxxMHz', 'Oscillator:Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm', f,
-         {'1': en, '2': 'GND', '3': f'OSC{i+1}_OUT', '4': '+3V3'}, 'audio', pos=(ox, oy), r=f'X{i+1}',
-         mpn=f'SX3M{f[:-3]}M20F30TNN (3225 CMOS, OE)', lcsc=xl)
-    C('100n', '+3V3', 'GND', 'audio', pos=(ox + 4.0, oy))
-    R('33', f'OSC{i+1}_OUT', 'MCLK', 'audio', pos=(ox, oy + 3.0))
-    R('100k', en, 'GND', 'audio', pos=(ox - 4.0, oy))
-# PCM1808 line-in ADC, slave (MD0=MD1=0), I2S (FMT=0), 512 fs from the same oscillators
-ADX, ADY = 160.0, 80.0
-part('U', 'beepboop:PCM1808', 'Package_SO:TSSOP-14_4.4x5mm_P0.65mm', 'PCM1808PW',
-     {'1': 'ADC_VREF', '2': 'GND', '3': '+5VA', '4': '+3V3', '5': 'GND', '6': 'MCLK', '7': 'I2S_LRCK', '8': 'I2S_BCK',
-      '9': 'ADC_DOUT', '10': 'GND', '11': 'GND', '12': 'GND', '13': 'ADC_VINL', '14': 'ADC_VINR'},
-     'audio', pos=(ADX, ADY), rot=90, r='U10', mpn='PCM1808PWR', lcsc='C55513')
-C('10u', 'ADC_VREF', 'GND', 'audio', pos=(ADX - 5.0, ADY - 4.0))
-C('100n', 'ADC_VREF', 'GND', 'audio', pos=(ADX - 2.0, ADY - 4.0))
-C('10u', '+5VA', 'GND', 'audio', pos=(ADX + 1.0, ADY - 4.0))
-C('100n', '+5VA', 'GND', 'audio', pos=(ADX + 4.0, ADY - 4.0))
-C('100n', '+3V3', 'GND', 'audio', pos=(ADX + 7.0, ADY - 4.0))
-R('33', 'ADC_DOUT', 'I2S_ADC', 'audio', pos=(ADX + 7.0, ADY + 4.0))
-for ch, side in (('L', 0), ('R', 1)):
-    bx = ADX - 5.0 + 6.0 * side
-    R('100k', f'LINE_{ch}', 'GND', 'audio', pos=(bx, ADY + 4.0))
-    R('1k', f'LINE_{ch}', f'LINE_{ch}_S', 'audio', pos=(bx, ADY + 6.5), note='raise to about 10k (with the shunt) to take 2 Vrms sources')
-    R('47k', f'LINE_{ch}_S', 'GND', 'audio', pos=(bx + 3.0, ADY + 6.5), dnp=True)
-    C('1u', f'LINE_{ch}_S', f'ADC_VIN{ch}', 'audio', pos=(bx, ADY + 9.0), fp=FP_C08)
+if AUDIO == '5102':
+    part('U', 'Audio:PCM5102A', 'Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm', 'PCM5102A',
+         {'1': '+3V3A', '2': 'DAC_CAPP', '3': 'GND', '4': 'DAC_CAPM', '5': 'DAC_VNEG', '6': 'DAC_OUTL', '7': 'DAC_OUTR',
+          '8': '+3V3A', '9': 'GND', '10': 'GND', '11': 'GND', '12': 'GND', '13': 'I2S_BCK', '14': 'I2S_DAC',
+          '15': 'I2S_LRCK', '16': 'GND', '17': 'DAC_XSMT', '18': 'DAC_LDOO', '19': 'GND', '20': '+3V3'},
+         'audio', pos=(AX, AY), rot=90, r='U9', mpn='PCM5102APWR', lcsc='C107671',
+         note='SCK=GND: internal PLL clocks from BCK. DEMP=FLT=FMT=GND: no de-emphasis, normal filter, I2S')
+    C('2.2u', 'DAC_CAPP', 'DAC_CAPM', 'audio', pos=(AX - 6.0, AY + 4.0))
+    C('2.2u', 'DAC_VNEG', 'GND', 'audio', pos=(AX - 3.0, AY + 4.0))
+    C('10u', '+3V3A', 'GND', 'audio', pos=(AX + 0.0, AY + 4.5))
+    C('100n', '+3V3A', 'GND', 'audio', pos=(AX + 3.0, AY + 4.5))
+    C('100n', '+3V3A', 'GND', 'audio', pos=(AX - 9.0, AY + 4.0))     # CPVDD
+    C('1u', 'DAC_LDOO', 'GND', 'audio', pos=(AX + 6.0, AY - 4.5))
+    C('100n', '+3V3', 'GND', 'audio', pos=(AX + 9.0, AY - 4.5))       # DVDD
+    R('10k', 'DAC_XSMT', '+3V3', 'audio', pos=(AX - 9.0, AY - 4.5), note='soft-mute released (high)')
+else:
+    part('U', 'Audio:PCM5122PW', 'Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm', 'PCM5142PW',
+         {'1': '+3V3A', '2': 'DAC_CAPP', '3': 'GND', '4': 'DAC_CAPM', '5': 'DAC_VNEG', '6': 'DAC_OUTL', '7': 'DAC_OUTR',
+          '8': '+3V3A', '9': 'GND', '10': 'DAC_VCOM', '11': 'I2C_SDA', '12': 'I2C_SCL', '13': None, '14': None,
+          '15': 'OSC44_EN', '16': 'DAC_ADR2', '17': 'DAC_MODE1', '18': 'DAC_MODE2', '19': 'OSC48_EN', '20': 'MCLK',
+          '21': 'I2S_BCK', '22': 'I2S_DAC', '23': 'I2S_LRCK', '24': 'DAC_ADR1', '25': 'DAC_XSMT', '26': 'DAC_LDOO',
+          '27': 'GND', '28': '+3V3'},
+         'audio', pos=(AX, AY), rot=90, r='U9', mpn='PCM5142PWR', lcsc='C180370', note='Pin- and register-compatible PCM5122 (in stock at JLC). '+'I2C address 0x4D (ADR1=1, ADR2=0), master mode')
+    C('2.2u', 'DAC_CAPP', 'DAC_CAPM', 'audio', pos=(AX - 6.0, AY + 4.0))
+    C('2.2u', 'DAC_VNEG', 'GND', 'audio', pos=(AX - 3.0, AY + 4.0))
+    C('10u', '+3V3A', 'GND', 'audio', pos=(AX + 0.0, AY + 4.5))
+    C('100n', '+3V3A', 'GND', 'audio', pos=(AX + 3.0, AY + 4.5))
+    C('100n', '+3V3A', 'GND', 'audio', pos=(AX - 9.0, AY + 4.0))     # CPVDD
+    C('1u', 'DAC_VCOM', 'GND', 'audio', pos=(AX + 6.0, AY + 4.5))
+    C('1u', 'DAC_LDOO', 'GND', 'audio', pos=(AX + 6.0, AY - 4.5))
+    C('100n', '+3V3', 'GND', 'audio', pos=(AX + 9.0, AY - 4.5))       # DVDD
+    R('10k', 'DAC_ADR1', '+3V3', 'audio', pos=(AX + 3.0, AY - 4.5))
+    R('10k', 'DAC_ADR2', 'GND', 'audio', pos=(AX + 0.0, AY - 4.5))
+    # control-mode straps (datasheet: MODE1 low + MODE2 high = I2C; both low = hardware mode; MODE1 high = SPI)
+    R('10k', 'DAC_MODE1', 'GND', 'audio', pos=(AX - 3.0, AY - 4.5), note='MODE1 low: I2C/hardware')
+    R('10k', 'DAC_MODE2', '+3V3', 'audio', pos=(AX - 6.0, AY - 4.5), note='MODE2 high: I2C mode')
+    R('10k', 'DAC_XSMT', '+3V3', 'audio', pos=(AX - 9.0, AY - 4.5))
+    # master clocks: 22.5792 MHz (44.1k family, PCM5122 GPIO3) / 24.576 MHz (48k family, GPIO6), tri-state outputs tied
+    for i, (f, en, xl) in enumerate([('22.5792MHz', 'OSC44_EN', 'C2901572'), ('24.576MHz', 'OSC48_EN', 'C2901574')]):
+        ox = AX + 12.0
+        oy = AY - 4.0 + 7.0 * i
+        part('X', 'Oscillator:ASE-xxxMHz', 'Oscillator:Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm', f,
+             {'1': en, '2': 'GND', '3': f'OSC{i+1}_OUT', '4': '+3V3'}, 'audio', pos=(ox, oy), r=f'X{i+1}',
+             mpn=f'SX3M{f[:-3]}M20F30TNN (3225 CMOS, OE)', lcsc=xl)
+        C('100n', '+3V3', 'GND', 'audio', pos=(ox + 4.0, oy))
+        R('33', f'OSC{i+1}_OUT', 'MCLK', 'audio', pos=(ox, oy + 3.0))
+        R('100k', en, 'GND', 'audio', pos=(ox - 4.0, oy))
+    # PCM1808 line-in ADC, slave (MD0=MD1=0), I2S (FMT=0), 512 fs from the same oscillators
+    ADX, ADY = 160.0, 80.0
+    part('U', 'beepboop:PCM1808', 'Package_SO:TSSOP-14_4.4x5mm_P0.65mm', 'PCM1808PW',
+         {'1': 'ADC_VREF', '2': 'GND', '3': '+5VA', '4': '+3V3', '5': 'GND', '6': 'MCLK', '7': 'I2S_LRCK', '8': 'I2S_BCK',
+          '9': 'ADC_DOUT', '10': 'GND', '11': 'GND', '12': 'GND', '13': 'ADC_VINL', '14': 'ADC_VINR'},
+         'audio', pos=(ADX, ADY), rot=90, r='U10', mpn='PCM1808PWR', lcsc='C55513')
+    C('10u', 'ADC_VREF', 'GND', 'audio', pos=(ADX - 5.0, ADY - 4.0))
+    C('100n', 'ADC_VREF', 'GND', 'audio', pos=(ADX - 2.0, ADY - 4.0))
+    C('10u', '+5VA', 'GND', 'audio', pos=(ADX + 1.0, ADY - 4.0))
+    C('100n', '+5VA', 'GND', 'audio', pos=(ADX + 4.0, ADY - 4.0))
+    C('100n', '+3V3', 'GND', 'audio', pos=(ADX + 7.0, ADY - 4.0))
+    C('10u', '+3V3', 'GND', 'audio', pos=(ADX + 10.0, ADY - 4.0))
+    R('33', 'ADC_DOUT', 'I2S_ADC', 'audio', pos=(ADX + 7.0, ADY + 4.0))
+    for ch, side in (('L', 0), ('R', 1)):
+        bx = ADX - 5.0 + 6.0 * side
+        R('100k', f'LINE_{ch}', 'GND', 'audio', pos=(bx, ADY + 4.0))
+        R('1k', f'LINE_{ch}', f'LINE_{ch}_S', 'audio', pos=(bx, ADY + 6.5), note='raise to about 10k (with the shunt) to take 2 Vrms sources')
+        R('47k', f'LINE_{ch}_S', 'GND', 'audio', pos=(bx + 3.0, ADY + 6.5), dnp=True)
+        C('1u', f'LINE_{ch}_S', f'ADC_VIN{ch}', 'audio', pos=(bx, ADY + 9.0), fp=FP_C08)
+# output RC filter (same as JustBoom / HiFiBerry), then a headphone amp: the PCM5122 line driver
+# is specified for loads of 1 kohm and up, so it can't drive 16-32 ohm headphones on its own.
+R('470', 'DAC_OUTL', 'DAC_FL', 'audio', pos=(AX - 6.0, AY + 7.5))
+R('470', 'DAC_OUTR', 'DAC_FR', 'audio', pos=(AX - 3.0, AY + 7.5))
+C('2.2n', 'DAC_FL', 'GND', 'audio', pos=(AX - 6.0, AY + 10.0))
+C('2.2n', 'DAC_FR', 'GND', 'audio', pos=(AX - 3.0, AY + 10.0))
+# TPA6132A2: DirectPath (ground-referenced) stereo headphone amp, single-ended inputs, -6 dB
+# (G0 = G1 = low) so the 2.1 Vrms DAC full scale stays inside its 3.3 V output swing. Always on.
+HX, HY = 116.0, 90.0
+part('U', 'Amplifier_Audio:TPA6132A2RTE', 'Package_DFN_QFN:WQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm',
+     'TPA6132A2', {'1': 'HPA_INLN', '2': 'HPA_INLP', '3': 'HPA_INRP', '4': 'HPA_INRN', '5': 'HP_R', '6': 'GND', '7': 'GND',
+                   '8': 'HPA_VSS', '9': 'HPA_CPN', '10': 'GND', '11': 'HPA_CPP', '12': 'HPA_VDD', '13': '+3V3A',
+                   '14': '+3V3A', '15': 'GND', '16': 'HP_L', '17': None},
+     'audio', pos=(HX, HY), r='U10' if AUDIO == '5102' else 'U12', mpn='TPA6132A2RTER',
+     note='EP left unconnected (verify); SGND (15) is the jack ground reference, tied to GND')
+C('1u', 'DAC_FL', 'HPA_INLP', 'audio', pos=(HX - 4.0, HY - 3.0))
+C('1u', 'GND', 'HPA_INLN', 'audio', pos=(HX - 4.0, HY - 0.5))
+C('1u', 'DAC_FR', 'HPA_INRP', 'audio', pos=(HX - 4.0, HY + 2.0))
+C('1u', 'GND', 'HPA_INRN', 'audio', pos=(HX - 4.0, HY + 4.5))
+C('1u', 'HPA_CPP', 'HPA_CPN', 'audio', pos=(HX + 4.0, HY - 3.0))
+C('2.2u', 'HPA_VSS', 'GND', 'audio', pos=(HX + 4.0, HY - 0.5))
+C('2.2u', 'HPA_VDD', 'GND', 'audio', pos=(HX + 4.0, HY + 2.0))
+C('2.2u', '+3V3A', 'GND', 'audio', pos=(HX + 4.0, HY + 4.5))
 # MAX98357A speaker amp on the same I2S bus, mono (L+R)/2, 9 dB
 SPX, SPY = 120.0, 112.5
 part('U', 'Audio:MAX98357A', 'Package_DFN_QFN:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm', 'MAX98357A',
@@ -369,17 +416,13 @@ part('U', 'Audio:MAX98357A', 'Package_DFN_QFN:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.
      'audio', pos=(SPX, SPY), r='U11', mpn='MAX98357AETE+T', lcsc='C910544')
 C('10u', '+5V', 'GND', 'audio', pos=(SPX - 4.5, SPY - 3.0))
 C('100n', '+5V', 'GND', 'audio', pos=(SPX - 4.5, SPY))
+# speaker on/off from Pi pin 37 (GPIO26), the MASTER-screen toggle in OTTO. GPIO high: 0.58 V on SD_MODE
+# with the internal ~100k pull-down = on, (L+R)/2 mono. GPIO low or floating (boot) = shutdown.
 R('470k', 'AMP_EN', 'AMP_SD', 'audio', pos=(SPX + 4.5, SPY - 3.0), note='with the internal 100k: 0.58 V on SD_MODE = (L+R)/2')
-# headphone detect -> mute: tip NC contact pulled up; no plug = tied to the DAC output (about 0 V DC)
-R('100k', 'HP_DET_RAW', '+3V3', 'audio', pos=(SPX - 4.5, SPY + 4.0))
-R('100k', 'HP_DET_RAW', 'HP_DET', 'audio', pos=(SPX - 1.5, SPY + 4.0))
-C('1u', 'HP_DET', 'GND', 'audio', pos=(SPX + 1.5, SPY + 4.0))
-part('Q', 'Transistor_FET:AO3400A', 'Package_TO_SOT_SMD:SOT-23', 'AO3400A', {'1': 'HP_DET', '2': 'GND', '3': 'AMP_SD'},
-     'audio', pos=(SPX + 4.5, SPY + 1.0), r='Q5', lcsc='C20917')
 
 # power flags (ERC): nets fed through an inductor / ferrite / connector
-for i, n in enumerate(['+5V', '+5VA', '+3V3_PI', 'GND', 'USB_VBUS', 'PROT_VDD', 'BATT_N']):
-    part('#FLG', 'power:PWR_FLAG', '', 'PWR_FLAG', {'1': n}, 'power', r=f'#FLG0{i+1}')
+for i, n in enumerate(['+5V', '+3V3_PI', 'GND', 'USB_VBUS', 'PROT_VDD', 'BATT_N', 'HPA_VDD', 'HPA_VSS'] + (['+5VA'] if AUDIO != '5102' else [])):
+    part('#FLG', 'power:PWR_FLAG', '', 'PWR_FLAG', {'1': n}, 'power', r=f'#FLG{i+1:02d}')
 
 # ---------------------------------------------------------------------
 # fill in references for passives created with auto refs and sanity-check

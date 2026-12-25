@@ -20,7 +20,7 @@ def next_id():
 
 ROOT_UUID = U()
 SHEETS = [('pi', 'Pi header and connectors'), ('power', 'Power: USB-C charger, protection, buck, 3V3'),
-          ('mcu', 'RP2040 keyboard controller'), ('keys', 'Key matrix and encoders'), ('audio', 'Audio: DAC, ADC, speaker amp')]
+          ('mcu', 'RP2040 keyboard controller'), ('keys', 'Key matrix and encoders'), ('audio', 'Audio: DAC, headphone amp, speaker amp')]
 SHEET_UUID = {s: U() for s, _ in SHEETS}
 G = 1.27
 
@@ -125,20 +125,20 @@ def layout(sheet_parts, width):
     return items, y + shelf_h
 
 NOTES = {
- 'pi': ['The Pi (2B / 3B / 3B+ / 4, any 40-pin board) hangs face-up under this board on a 2x20 socket plus one stacking riser.',
-        'Pi pin 1 sits at case (187.37, 120.54) mm. Power comes in on the Pi 5V pins 2/4 from the buck (back-powering: do not also plug the Pi micro-USB/USB-C).',
-        'Pi config.txt: dtoverlay=hifiberry-dacplusadc (or hifiberry-dacplus), dtoverlay=gpio-shutdown,gpio_pin=4, dtoverlay=gpio-poweroff,gpiopin=5,active_low=1, enable_uart=1, dtparam=i2c_arm=on.'],
+ 'pi': ['Any 40-pin Pi (target Zero 2 WH; 2B / 3B / 3B+ / 4 also fit) hangs face-up under this board on a 2x20 socket plus one stacking riser. H9/H10 are the Zero holes.',
+        'Pi pin 1 sits at case (187.37, 120.54) mm. Power comes in on the Pi 5V pins 2/4 from the buck (back-powering: do not also plug in the Pi power port).',
+        'Pi config.txt: dtoverlay=hifiberry-dac, dtoverlay=gpio-shutdown,gpio_pin=4,active_low=1, dtoverlay=gpio-poweroff,gpiopin=5,active_low=1, enable_uart=1, dtparam=i2c_arm=on. Speaker on/off = pin 37 (GPIO26).'],
  'power': ['USB-C 5 V -> BQ25887 boost charger -> 2S pack (8.4 V), cell balancing via MID/CBSET. No power path: the system runs from VBAT.',
-           'Battery protection HY2120-CB + 2x FS8205A on the negative side. Board GND = pack P-.',
-           'Soft power: latching button feeds BUCK_EN through D + 100k; the Pi holds BUCK_EN via PWR_HOLD (GPIO5) until it has halted. PWR_SW_SENSE (GPIO4) tells it the button is off.'],
- 'mcu': ['RP2040 runs the existing QMK firmware. Rows GP2-6, cols GP7-12, encoders 1-3 GP13-21 as before; encoder 4 moved to GP22/23/24 so GP26-29 stay ADC.',
+           'Battery protection HY2120-CB + 2x 8205A on the negative side. Board GND = pack P-. Battery sense: switched pack -> 120k/33k -> RP2040 GP28 (as on the hand-wired unit).',
+           'Soft power: latching button feeds BUCK_EN through D2 + 47k (100k to GND; EN needs 1.6 V); the Pi holds BUCK_EN via PWR_HOLD (GPIO5) until it has halted. PWR_SW_SENSE (GPIO4) tells it the button is off.'],
+ 'mcu': ['RP2040 runs the same QMK firmware as the hand-wired Pico build: rows GP2-6, cols C0-C5 on GP12-GP7, encoders GP13-15, 16-18, 19-21, 22/26/27, battery on GP28.',
          'UART0 GP0 TX -> Pi RXD (GPIO15), GP1 RX <- Pi TXD (GPIO14): same 10-byte frames as the Pico build. SWD + RUN go to Pi GPIO22/23/24, so the Pi can reflash it with openocd.',
          'USB D+/D- also go to the USB-C port: plugged into a computer while running, it is a normal QMK keyboard / UF2 bootloader (hold BOOTSEL).'],
  'keys': ['30 Kailh/Cherry MX switches, PCB-mount, 1N4148W per key, ROW2COL (row -> switch -> diode anode -> cathode -> column), same matrix as hardware/wiring.',
           'EC11 encoders mount on the UNDERSIDE: body below the board, bushing + shaft up through a 7.5 mm hole, pins soldered on top.'],
- 'audio': ['PCM5122 is the I2S clock master (like HiFiBerry DAC+ Pro / DAC+ADC Pro): two tri-state oscillators, enabled by PCM5122 GPIO3 (44.1k) and GPIO6 (48k).',
-           'PCM1808 line-in ADC is a slave on the same BCK/LRCK/MCLK, data to Pi GPIO20. MAX98357A takes the same DAC data, mono (L+R)/2.',
-           'Headphone plug detect: the tip NC contact floats high when a plug is in -> HP_DET mutes the amp (Q5) and tells the Pi (GPIO6).'],
+ 'audio': ['PCM5102A DAC is an I2S slave of the Pi (HiFiBerry DAC circuit): SCK tied low, so its PLL runs from BCK. FMT/FLT/DEMP low = I2S, normal filter, no de-emphasis.',
+           'TPA6132A2 headphone amp (ground-referenced, -6 dB, always on) after the 470R/2.2nF filter: the DAC line output is only specified for 1k+ loads.',
+           'MAX98357A takes the same I2S data, mono (L+R)/2, 9 dB. On/off from Pi pin 37 (GPIO26) through 470k (0.58 V on SD_MODE with its internal 100k).'],
 }
 
 def write_sheet(sheet, title):
@@ -153,7 +153,7 @@ def write_sheet(sheet, title):
         body.append(text(t, 25.4, 15.24 + i * 4.0))
     libs = ' '.join(dump(lib_symbol(l)) for l in sorted({p['sym'] for p in sp}))
     s = (f'(kicad_sch (version 20250114) (generator "beepboop-gen") (generator_version "9.0") (uuid "{SHEET_UUID[sheet]}") '
-         f'(paper "{paper}") (title_block (title "BEEPBOOP main board - {title}") (rev "0.1") (company "BEEPBOOP (OTTO fork)") '
+         f'(paper "{paper}") (title_block (title "BEEPBOOP main board - {title}") (rev "0.2") (company "BEEPBOOP (OTTO fork)") '
          f'(comment 1 "Generated by hardware/pcb/gen/gen_sch.py from design.py")) '
          f'(lib_symbols {libs}) {" ".join(body)} )')
     open(os.path.join(OUT, f'{sheet}.kicad_sch'), 'w').write(s)
@@ -174,7 +174,7 @@ root_notes = [text('BEEPBOOP main board rev 0.1: Pi HAT-style carrier with key m
               text('Hand-maintained source: hardware/pcb/gen/design.py. Regenerate with hardware/pcb/gen/build.sh.', 25.4, 26.0)]
 pf = (f'(symbol (lib_id "power:PWR_FLAG") (at 0 0 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "x"))')
 root = (f'(kicad_sch (version 20250114) (generator "beepboop-gen") (generator_version "9.0") (uuid "{ROOT_UUID}") (paper "A3") '
-        f'(title_block (title "BEEPBOOP main board") (rev "0.1") (company "BEEPBOOP (OTTO fork)")) (lib_symbols) '
+        f'(title_block (title "BEEPBOOP main board") (rev "0.2") (company "BEEPBOOP (OTTO fork)")) (lib_symbols) '
         f'{" ".join(root_notes)} {" ".join(blocks)} (sheet_instances (path "/" (page "1"))) )')
 open(os.path.join(OUT, f'{PROJECT}.kicad_sch'), 'w').write(root)
 import json
