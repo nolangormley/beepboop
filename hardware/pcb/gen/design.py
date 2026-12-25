@@ -244,7 +244,10 @@ R('2.2k', '+5V', 'PWR5_LED_A', 'power', pos=(BX + 9.0, BY - 5.5))
 # =====================================================================
 # passives around the 0.4 mm-pitch RP2040 are 0402, as in Raspberry Pi's reference layout, so its
 # pins have room to escape
-MX, MY = 196.85, 41.0   # free spot where the piano has no black key between B and C'
+MX, MY = 209.0, 98.0    # open area above the Pi, right of the header's encoder; the old spot between
+                        # the keys (196.85, 41.0) was too tight to route the RP2040's 56 pins out of
+# In2 +3V3 island under this block (case coords, clockwise), see gen_pcb.py
+V33_ISLAND = [(MX - 14.5, MY + 15.5), (MX + 12.0, MY + 15.5), (MX + 12.0, MY - 13.5), (MX - 14.5, MY - 13.5)]
 rp = {'1': '+3V3', '10': '+3V3', '22': '+3V3', '33': '+3V3', '42': '+3V3', '49': '+3V3',
       '2': 'UART_PI_RX', '3': 'UART_PI_TX',          # GP0 = TX -> Pi RXD (pin 10); GP1 = RX <- Pi TXD (pin 8)
       '19': 'GND', '20': 'RP_XIN', '21': 'RP_XOUT', '23': '+1V1', '50': '+1V1',
@@ -280,14 +283,14 @@ for i, (dx, dy) in enumerate([(-5.0, -5.5), (-2.0, -5.5), (5.5, 2.0), (5.5, 4.5)
 C('1u', '+3V3', 'GND', 'mcu', pos=(MX - 5.5, MY + 5.5), fp=FP_C04)        # VREG_VIN
 C('1u', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY - 2.0), fp=FP_C04)        # VREG_VOUT
 C('100n', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY + 7.0), fp=FP_C04)
-R('10k', 'RP_RUN', '+3V3', 'mcu', pos=(MX - 5.0, MY + 8.0), fp=FP_R04)
-C('100n', 'RP_RUN', 'GND', 'mcu', pos=(MX - 2.0, MY + 8.0), fp=FP_C04)
-R('10k', 'QSPI_SS', '+3V3', 'mcu', pos=(MX - 12.5, MY - 4.0), dnp=True)
-R('1k', 'QSPI_SS', 'BOOTSEL', 'mcu', pos=(MX - 12.5, MY + 4.0))
+R('10k', 'RP_RUN', '+3V3', 'mcu', pos=(MX - 5.0, MY - 8.5), fp=FP_R04)   # RUN is on the bottom pin row
+C('100n', 'RP_RUN', 'GND', 'mcu', pos=(MX - 2.0, MY - 8.5), fp=FP_C04)
+R('10k', 'QSPI_SS', '+3V3', 'mcu', pos=(MX + 9.5, MY + 14.5), dnp=True)   # by flash pin 1
+R('1k', 'QSPI_SS', 'BOOTSEL', 'mcu', pos=(MX + 12.5, MY + 11.5))
 part('SW', 'Switch:SW_Push', 'Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2', 'BOOTSEL', {'1': 'BOOTSEL', '2': 'GND'},
-     'mcu', pos=(MX - 13.0, MY + 8.5), r='SW31', mpn='KMR221GLFS', lcsc='C72443')
-R('27', 'RP_USB_DP', 'USB_DP', 'mcu', pos=(MX - 5.0, MY - 8.5))
-R('27', 'RP_USB_DN', 'USB_DN', 'mcu', pos=(MX - 2.0, MY - 8.5))
+     'mcu', pos=(MX + 14.0, MY + 16.0), r='SW31', mpn='KMR221GLFS', lcsc='C72443')
+R('27', 'RP_USB_DP', 'USB_DP', 'mcu', pos=(MX - 5.0, MY + 8.0))   # USB pins 46/47 are on the top row
+R('27', 'RP_USB_DN', 'USB_DN', 'mcu', pos=(MX - 2.0, MY + 8.0))
 part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'RP (red)', {'1': 'GND', '2': 'RP_LED_A'}, 'mcu', pos=(MX + 8.0, MY + 8.0), lcsc='C2286')
 R('1k', 'RP_LED', 'RP_LED_A', 'mcu', pos=(MX + 8.0, MY + 5.5), fp=FP_R04)
 

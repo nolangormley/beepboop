@@ -1,9 +1,21 @@
-"""Fan SMD pads on plane nets (GND -> In1, +5V -> In2) out to a via, before autorouting."""
+"""Fan SMD pads on plane nets (GND -> In1; +5V, and +3V3 inside its island -> In2) out to a via, before autorouting."""
 import pcbnew, sys, math
 b = pcbnew.LoadBoard(sys.argv[1])
 MM = pcbnew.FromMM
 FPS = sorted(b.GetFootprints(), key=lambda f: f.GetReference())   # KiCad's own order changes from run to run
-PLANES = {'GND', '+5V'}
+PLANES = {'GND', '+5V', '+3V3'}
+In2 = [z for z in b.Zones() if z.IsOnLayer(pcbnew.In2_Cu) and not z.GetIsRuleArea()]
+def plane_at(x, y):
+    for z in sorted(In2, key=lambda z: -z.GetAssignedPriority()):
+        if z.Outline().Contains(pcbnew.VECTOR2I(MM(x), MM(y))):
+            return z.GetNetname()
+    return None
+def plane_of(p):
+    # net of the In2 zone under this pad (highest priority first)
+    for z in sorted(In2, key=lambda z: -z.GetAssignedPriority()):
+        if z.Outline().Contains(p.GetPosition()):
+            return z.GetNetname()
+    return None
 VIA_D, VIA_DR, TW = 0.6, 0.3, 0.3
 obst = []   # (x, y, r) circles approx for pads, mm
 for f in FPS:
@@ -49,6 +61,8 @@ for f in FPS:
     for p in f.Pads():
         if p.GetNetname() not in PLANES or p.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
             continue
+        if p.GetNetname() != 'GND' and plane_of(p) != p.GetNetname():
+            continue     # +5V pad over the +3V3 island, or a +3V3 pad outside it: leave it to the router
         layer = pcbnew.B_Cu if p.IsOnLayer(pcbnew.B_Cu) else pcbnew.F_Cu
         px, py = pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)
         cxm, cym = pcbnew.ToMM(fc.x), pcbnew.ToMM(fc.y)
@@ -68,7 +82,8 @@ for f in FPS:
             for da in (0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180):
                 a = base + math.radians(da)
                 vx, vy = px + dist * math.cos(a), py + dist * math.sin(a)
-                if free(vx, vy, VIA_D / 2, p) and seg_free(px, py, vx, vy, p, p.GetNetname()):
+                if free(vx, vy, VIA_D / 2, p) and seg_free(px, py, vx, vy, p, p.GetNetname()) and \
+                        (p.GetNetname() == 'GND' or plane_at(vx, vy) == p.GetNetname()):
                     v = pcbnew.PCB_VIA(b); v.SetPosition(pcbnew.VECTOR2I(MM(vx), MM(vy)))
                     v.SetWidth(MM(VIA_D)); v.SetDrill(MM(VIA_DR)); v.SetNet(p.GetNet()); b.Add(v)
                     t = pcbnew.PCB_TRACK(b); t.SetStart(p.GetPosition()); t.SetEnd(v.GetPosition())

@@ -33,7 +33,8 @@ ds.m_HoleClearance = MM(0.25)
 ds.m_CopperEdgeClearance = MM(0.3)
 ns = ds.m_NetSettings
 dnc = ns.GetDefaultNetclass()
-dnc.SetTrackWidth(MM(0.15)); dnc.SetClearance(MM(0.15));   # 0.15/0.15 lets tracks escape the 0.4 mm-pitch RP2040 dnc.SetViaDiameter(MM(0.6)); dnc.SetViaDrill(MM(0.3))
+# 0.15 mm track / 0.15 mm gap lets tracks escape the 0.4 mm-pitch RP2040
+dnc.SetTrackWidth(MM(0.15)); dnc.SetClearance(MM(0.15)); dnc.SetViaDiameter(MM(0.6)); dnc.SetViaDrill(MM(0.3))
 
 # ------------------------------------------------------------------ outline (case coords)
 TAB = (3.6, 46.5, 15.0, 62.5)            # USB-C tab on the left wall
@@ -266,19 +267,27 @@ for p, f in movable:
 print('moved', len(moved), 'parts; largest moves:', sorted(moved, key=lambda m: -m[1])[:12])
 
 # ------------------------------------------------------------------ zones: GND on In1 and both outer layers, +5V on In2
-def zone(layer, netname, prio=0):
+def zone(layer, netname, prio=0, pts=None):
     z = pcbnew.ZONE(board)
     z.SetLayer(layer); z.SetNet(net(netname)); z.SetAssignedPriority(prio)
     z.SetMinThickness(MM(0.2)); z.SetLocalClearance(MM(0.25))
     z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
     z.SetThermalReliefGap(MM(0.3)); z.SetThermalReliefSpokeWidth(MM(0.4))
     ol = z.Outline(); ol.NewOutline()
-    for (x, y) in outline:
+    for (x, y) in (pts or outline):
         ol.Append(MM(cx(x)), MM(cy(y)))
     board.Add(z)
     return z
 zone(pcbnew.In1_Cu, 'GND')
-zone(pcbnew.In2_Cu, '+5V')
+z5 = zone(pcbnew.In2_Cu, '+5V')
+# cut the island (plus a 0.5 mm gap) out of the +5V outline, so the autorouter's planes don't overlap
+_xs = [x for x, _ in design.V33_ISLAND]; _ys = [y for _, y in design.V33_ISLAND]
+z5.Outline().NewHole()
+for (x, y) in [(min(_xs) - 0.5, max(_ys) + 0.5), (max(_xs) + 0.5, max(_ys) + 0.5), (max(_xs) + 0.5, min(_ys) - 0.5), (min(_xs) - 0.5, min(_ys) - 0.5)]:
+    z5.Outline().Append(MM(cx(x)), MM(cy(y)), 0, 0)
+# +3V3 island in the +5V layer under the RP2040 block: its supply pins drop straight to a plane
+# instead of a surface track ringing the chip (which walled its pins in)
+zone(pcbnew.In2_Cu, '+3V3', prio=1, pts=design.V33_ISLAND)
 
 # ------------------------------------------------------------------ silkscreen text
 def silk(t, x, y, layer=pcbnew.F_SilkS, size=1.5, mirror=False):
@@ -288,7 +297,7 @@ def silk(t, x, y, layer=pcbnew.F_SilkS, size=1.5, mirror=False):
     if mirror:
         tx.SetMirrored(True)
     board.Add(tx)
-silk('BEEPBOOP main board rev 0.1', 205.0, 76.0, pcbnew.B_SilkS, 2.0, True)
+silk('BEEPBOOP main board rev 0.2', 205.0, 76.0, pcbnew.B_SilkS, 2.0, True)
 silk('Pi 40-pin underneath: pin 1 here', 213.0, 116.5, pcbnew.B_SilkS, 1.2, True)
 silk('OTTO-based synth. Not affiliated with Bitfield Audio.', 205.0, 79.0, pcbnew.B_SilkS, 1.0, True)
 

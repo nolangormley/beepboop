@@ -75,6 +75,18 @@ def parse_pairs():
     return pairs
 
 
+def plane_ok(net, x, y):
+    """Is (x, y) over a plane of this net (GND: In1 everywhere; +5V / +3V3: their In2 zones)?"""
+    if net == 'GND':
+        return True
+    p = pcbnew.VECTOR2I(MM(x), MM(y))
+    zs = sorted([z for z in b.Zones() if z.GetLayer() == pcbnew.In2_Cu and not z.GetIsRuleArea() and z.Outline().Contains(p)],
+                key=lambda z: -z.GetAssignedPriority())
+    if not zs or zs[0].GetNetname() != net:
+        return False
+    return all(zs[0].Outline().Contains(pcbnew.VECTOR2I(MM(x + dx), MM(y + dy))) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+
 def route(a, bpt, net, w, CLR=CLR, MARGIN=MARGIN, probe=False):
     """probe=True: ignore other nets' tracks and vias, and return the path's track objects without adding them."""
     plane = bpt is None          # a pad cut off from its plane: run to the nearest spot with room for a via
@@ -157,7 +169,7 @@ def route(a, bpt, net, w, CLR=CLR, MARGIN=MARGIN, probe=False):
         if s in came:
             continue
         came[s] = par
-        if s in goals or (plane and g >= 0.7 and not vblk[s[1], s[2]]):
+        if s in goals or (plane and g >= 0.7 and not vblk[s[1], s[2]] and plane_ok(net, x0 + s[2] * G, y0 + s[1] * G)):
             found = s; break
         l, j, i = s
         for dj, di, c in moves:
@@ -240,22 +252,44 @@ def key(v):
     return (v.x, v.y)
 
 
+def pad_end(p):
+    lay = [pcbnew.F_Cu, pcbnew.B_Cu] if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH else \
+          [pcbnew.B_Cu if p.IsOnLayer(pcbnew.B_Cu) else pcbnew.F_Cu]
+    return (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), lay, p.GetNetname())
+
+
+def route_net(net, w=0.15):
+    """Route a whole net from scratch, pad to nearest connected pad. Returns the new items or None."""
+    pads = [p for f in sorted(b.GetFootprints(), key=lambda f: f.GetReference()) for p in f.Pads() if p.GetNetname() == net]
+    tree, rest, made = pads[:1], pads[1:], []
+    while rest:
+        x, y = min(((x, y) for x in tree for y in rest), key=lambda xy: (xy[0].GetPosition() - xy[1].GetPosition()).EuclideanNorm())
+        r = route(pad_end(y), pad_end(x), net, w) or route(pad_end(y), pad_end(x), net, 0.127, CLR=0.152, MARGIN=25.0)
+        if not r:
+            for m in made:
+                b.Remove(m); GRAVE.append(m)
+            return None
+        made += r; tree.append(y); rest.remove(y)
+    return made
+
+
 def try_rip(a, c, net, w):
-    """Find the path that ignores other signal tracks, lift the segments in its way, route this
-    connection, then re-route every lifted piece between its two loose ends.  All or nothing."""
+    """Find the path that ignores other signal tracks, lift the nets in its way (whole nets, at most
+    six), route this connection, then route each lifted net again from scratch.  All or nothing."""
     made = route(a, c, net, w, probe=True)
     if not made:
         print('  no path even through other signals'); return None
-    victims = []
+    names = set()
     for t in list(b.GetTracks()):
-        if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetname() in PROTECTED or t.GetNetname() == net:
+        if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetname() in PROTECTED or t.GetNetname() == net or t.IsLocked():
             continue
         for m in made:
             layers = [l for l in LAYERS if m.IsOnLayer(l) and t.IsOnLayer(l)]
             if any(t.GetEffectiveShape(l).Collide(m.GetEffectiveShape(l), MM(CLR + 0.05)) for l in layers):
-                victims.append(t); break
-    if not victims or len({t.GetNetname() for t in victims}) > 3:
-        print('  in the way:', sorted({t.GetNetname() for t in victims})); return None
+                names.add(t.GetNetname()); break
+    if not names or len(names) > 6:
+        print('  in the way:', sorted(names)); return None
+    victims = [t for t in b.GetTracks() if t.GetNetname() in names]
     for t in victims:
         b.Remove(t)
     added = []
@@ -267,42 +301,15 @@ def try_rip(a, c, net, w):
         return None
     r = route(a, c, net, w)
     if not r:
-        print('  still no path after lifting', sorted({t.GetNetname() for t in victims})); return undo()
+        print('  still no path after lifting', sorted(names)); return undo()
     added += r
-    # loose ends of each lifted chain: endpoints used by exactly one lifted segment of that net
-    by_net = {}
-    for t in victims:
-        by_net.setdefault(t.GetNetname(), []).append(t)
-    for n, ts in by_net.items():
-        cnt = {}
-        for t in ts:
-            for e in (t.GetStart(), t.GetEnd()):
-                cnt[(key(e), t.GetLayer())] = cnt.get((key(e), t.GetLayer()), 0) + 1
-        ends = [k for k, v in cnt.items() if v == 1]
-        # chains: union segments that share an end point
-        parent = {}
-        def find(x):
-            while parent.setdefault(x, x) != x:
-                x = parent[x]
-            return x
-        for t in ts:
-            k1, k2 = (key(t.GetStart()), t.GetLayer()), (key(t.GetEnd()), t.GetLayer())
-            parent[find(k1)] = find(k2)
-        groups = {}
-        for e in ends:
-            groups.setdefault(find(e), []).append(e)
-        for g in groups.values():
-            if len(g) != 2:
-                print('  lifted', n, 'has', len(g), 'loose ends'); return undo()
-            (p1, l1), (p2, l2) = g
-            tw = pcbnew.ToMM(ts[0].GetWidth())
-            r = route((pcbnew.ToMM(p1[0]), pcbnew.ToMM(p1[1]), [l1], n), (pcbnew.ToMM(p2[0]), pcbnew.ToMM(p2[1]), [l2], n), n, min(tw, 0.15)) \
-                or route((pcbnew.ToMM(p1[0]), pcbnew.ToMM(p1[1]), [l1], n), (pcbnew.ToMM(p2[0]), pcbnew.ToMM(p2[1]), [l2], n), n, 0.127, CLR=0.152, MARGIN=25.0)
-            if not r:
-                print('  could not re-route lifted', n); return undo()
-            added += r
+    for n in sorted(names):
+        r = route_net(n)
+        if r is None:
+            print('  could not re-route lifted', n); return undo()
+        added += r
     GRAVE.extend(victims)
-    return sorted(by_net)
+    return sorted(names)
 
 
 if __name__ == '__main__':
@@ -317,6 +324,11 @@ if __name__ == '__main__':
         ripped = try_rip(a, c, net, w) if '--rip' in sys.argv else None
         if ripped is None and '--rip' in sys.argv:
             ripped = try_rip(a, c, net, 0.127)
+        if not ripped and net in ('+3V3', '+5V'):
+            # a supply pin with no surface path: drop it to its In2 plane with a via instead
+            for e in (a, c):     # each end to the plane: the plane then joins them
+                if e[2] != [pcbnew.F_Cu, pcbnew.B_Cu] and plane_ok(net, e[0], e[1]) and route(e, None, net, w):
+                    ripped = ['(via to its plane)']
         if ripped:
             ok += 1; print('routed', net, 'by moving', ', '.join(ripped))
         else:

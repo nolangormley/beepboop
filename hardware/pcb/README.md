@@ -5,8 +5,8 @@ and the charger / protection / buck modules. Any 40-pin Raspberry Pi plugs into 
 like a HAT turned upside down: the target is the **Pi Zero 2 WH** (the Zero 2 W with the header
 already fitted), and the 2B / 3B / 3B+ / 4 also fit. The Pi 5 is out of scope.
 
-Status: **schematic re-checked against the datasheets (rev 0.2), placed and routed, not yet
-fabricated.** For a design review, start with [REVIEW.md](REVIEW.md): it lists what
+Status: **schematic re-checked against the datasheets (rev 0.2), placed, routed except 7
+connections (see [Routing](#routing)), not yet fabricated. Don't order until DRC shows 0 unconnected.** For a design review, start with [REVIEW.md](REVIEW.md): it lists what
 was checked, what changed in rev 0.2 and the open questions.
 
 | File | What it is |
@@ -204,10 +204,18 @@ Flashing from the Pi, with no case opening (openocd 0.12+):
      headless ignores its pass limit and never writes the session file.
   4. `gen/finish.py` imports the session and widens battery / charger / buck tracks to 0.6-1 mm
      wherever there is room. Then `gen/fixroute.py`, a small grid router, finishes whatever
-     Freerouting left open (about a dozen connections, mostly at the RP2040 and the USB-C pins).
+     Freerouting left open. `gen/critical.py` pre-routes the RP2040's flash, USB and crystal nets
+     before Freerouting runs.
+- **Still open (Dec 25):** 7 connections. DRC is otherwise clean: no clearance, short or edge
+  errors, only silkscreen warnings. They are best finished in KiCad's interactive router with
+  shove mode, in about half an hour: AUX_GP24, COL3, ROW0 and ROW4 at the RP2040's pins, ENC1_B,
+  UART_PI_RX, and the USB-C D+ pair (A6 to B6).
+- **Placement changes made for routing:** the RP2040 block moved out from between the keys to
+  the open area over the Pi, where the bottom-side parts are under 2 mm tall and the Pi sits
+  about 19.5 mm below. Its passives are 0402. It has a +3V3 island in the In2 (+5V) layer.
 - **Track widths:** 0.15 mm signals (needed for the 0.4 mm-pitch RP2040), 0.4 mm +5V / USB VBUS /
   speaker, and the battery path at 0.4 mm only where it enters the 0.5 mm-pitch charger pins, 0.6-1 mm
-  elsewhere.
+  elsewhere (`gen/widen.py`, run last).
 - **Check by eye before ordering:** the buck loop (U4, input caps, L2, output caps) and the charger
   loop (U2, L1, PMID / SNS caps) were placed tight, but an autorouter doesn't optimise loop area.
   See REVIEW.md.

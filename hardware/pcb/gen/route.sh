@@ -13,7 +13,7 @@ docker run --rm -u "$(id -u)" -e HOME=/tmp -v "$PWD/..":/w -w /w/pcb kicad/kicad
   python3 gen/gen_sch.py $OUT && python3 gen/gen_pcb.py $OUT && python3 gen/fanout.py $OUT/beepboop-main.kicad_pcb &&
   python3 gen/critical.py $OUT/beepboop-main.kicad_pcb && python3 gen/preroute.py $OUT/beepboop-main.kicad_pcb $OUT/beepboop-main.dsn"
 # Freerouting 1.9.0 honours -mp (max passes); 2.x headless does not, and never writes the session.
-(cd "$OUT" && xvfb-run -a java -jar "$FREEROUTING" -de beepboop-main.dsn -do beepboop-main.ses -mp ${PASSES:-30} -mt 1)
+(cd "$OUT" && xvfb-run -a java -jar "$FREEROUTING" -de beepboop-main.dsn -do beepboop-main.ses -mp ${PASSES:-14} -mt 1)
 cp "$OUT/beepboop-main.ses" routing/beepboop-main.ses
 cp "$OUT/beepboop-main.dsn" routing/beepboop-main.dsn
 rm -rf "$OUT"

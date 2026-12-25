@@ -112,8 +112,10 @@ In rough order of how much they worry me:
 
 ## Things not yet done
 
-- Signal routing. Placement and the GND / +5 V plane fan-out are done; the signals are not routed.
-- JLC stock check for this BOM. The PCM5102A had good stock in December. The TPA6132A2 is LCSC C69901.
+- Routing: 7 connections are still open (listed in README, Routing). DRC is otherwise clean. The
+  RP2040 block was moved over the Pi for routing room, with a +3V3 island in the In2 (+5V) layer.
+  Please look at the buck and charger loops, which an autorouter doesn't optimise.
+- JLC stock check for this BOM. The PCM5102A had good stock in December. The TPA6132A2 is LCSC C69901. The RP2040 passives are now 0402 (C1525, C52923, C1548, C11702, C25744).
 - Nothing has been simulated. No board has been built.
 
 ## Datasheets used
