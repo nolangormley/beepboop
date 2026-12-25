@@ -5,6 +5,7 @@ b = pcbnew.LoadBoard(pcb)
 if ses != '-':
     print('import', pcbnew.ImportSpecctraSES(b, ses))
 MM = pcbnew.FromMM
+
 gnd = b.FindNet('GND')
 src = [z for z in b.Zones() if z.GetLayer() == pcbnew.In1_Cu][0]
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):

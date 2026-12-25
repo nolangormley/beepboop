@@ -1,37 +1,42 @@
-# BEEPBOOP main board (rev 0.1, draft)
+# BEEPBOOP main board (rev 0.2, draft)
 
 One PCB that replaces the hand-wired key matrix, the Pico, the JustBoom DAC, the speaker amp board
-and the charger / protection / buck modules. A normal 40-pin Raspberry Pi (2B, 3B, 3B+ or 4)
-plugs into it from underneath, like a HAT turned upside down. The Pi 5 is out of scope.
+and the charger / protection / buck modules. Any 40-pin Raspberry Pi plugs into it from underneath,
+like a HAT turned upside down: the target is the **Pi Zero 2 WH** (the Zero 2 W with the header
+already fitted), and the 2B / 3B / 3B+ / 4 also fit. The Pi 5 is out of scope.
 
-Status: **schematic complete, all parts placed, plane fan-out done, signal routing not started, not
-yet fabricated.** Read [What to check before ordering](#what-to-check-before-ordering) first.
+Status: **schematic re-checked against the datasheets (rev 0.2), placed, routed except 1
+connection (see [Routing](#routing)), not yet fabricated. Don't order until DRC shows 0 unconnected.** For a design review, start with [REVIEW.md](REVIEW.md): it lists what
+was checked, what changed in rev 0.2 and the open questions.
 
 | File | What it is |
 |---|---|
-| `beepboop-main.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | KiCad 9 project. Root schematic plus 5 sheets: `pi`, `power`, `mcu`, `keys`, `audio`. |
-| `beepboop.kicad_sym` | The three symbols KiCad's library lacks: PCM1808, HY2120, FS8205A. |
+| `REVIEW.md` | Design review notes: what each block does, what was checked against which datasheet, open questions. |
+| `beepboop-main-schematic.pdf` | The schematic as a PDF (6 pages: root + `pi`, `power`, `mcu`, `keys`, `audio`). |
+| `beepboop-main.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | KiCad 9 project. |
+| `beepboop.kicad_sym` | Symbols KiCad's library lacks: HY2120, FS8205A (and PCM1808, used only by the line-in variant). |
 | `gen/` | Python that generates the schematic and the board from one netlist file, `gen/design.py`. See [Regenerating](#regenerating). |
-| `renders/` | Top / bottom / 3D renders. |
-| `reports/` | ERC and DRC reports for this revision. |
-| `beepboop-main-schematic.pdf` | The schematic as a PDF. |
-| `bom.csv` | Bill of materials grouped by value, with MPN / LCSC where known. |
+| `renders/`, `reports/` | Renders, ERC and DRC reports. |
+| `bom.csv`, `fab/` | Bill of materials, and the JLC files (Gerbers, drill, BOM, placement). |
+| `routing/` | The autorouter session the board was routed from. |
 
 ## What is on it
 
 ```
  USB-C ──► BQ25887 2S boost charger ──► VBAT (6.0-8.4 V) ◄── 2S 18650 pack (JST-XH: B-, mid, B+)
-   │                  (cell balancing)     │   5 A fuse, HY2120 + 2x FS8205A protection on B-
+   │                  (cell balancing)     │   3 A PTC fuse, HY2120 + 2x 8205A protection on B-
    │                                       ├──► TPS565208 buck ──► +5 V (5 A) ──► Pi 5V pins 2/4, amp, LDOs
    │                                       │       ▲ EN = power button OR Pi "hold" (soft power-off)
    └─ D+/D- ──► RP2040 (QMK) ◄── 5x6 MX matrix + 4 EC11 encoders
                    │  UART0 ──► Pi GPIO14/15     SWD + RUN ◄── Pi GPIO22/23/24 (reflash from the Pi)
-                   └─ ADC: battery voltage + 3 aux inputs (pots / pedal)
- Pi I2S ◄──► PCM5122 DAC (clock master, 2 oscillators) ──► headphone / line out (JST to the panel jack)
-          ◄── PCM1808 ADC ◄── line in (JST to the panel jack)
-          ──► MAX98357A 3 W mono amp ──► speaker (muted when headphones are plugged in)
+                   └─ GP28 ADC: battery voltage (same divider as the hand-wired unit); GP29: aux input
+ Pi I2S (Pi is clock master) ──► PCM5102A DAC ──► TPA6132A2 headphone amp ──► 3.5 mm jack (JST J6)
+                             ──► MAX98357A 3 W mono amp ──► speaker (on/off from Pi pin 37, OTTO's MASTER screen)
  Pi SPI0 ──► display header J2 (generic 2.2" ILI9341 SPI module, pin-for-pin), PWM backlight
 ```
+
+The line-in (PCM1808 ADC with the DAC as clock master) was dropped in rev 0.2. It is still in
+`gen/design.py` behind `BEEPBOOP_AUDIO=5122` if it's ever wanted back.
 
 ## Mechanics: how it sits in the case
 
@@ -50,7 +55,7 @@ Outline, in case coordinates (x from the left outer face, y from the front outer
 
 - **Key zone** x 15.0 to 251.6, y 15.2 to 71.5. It clears the plate's front, left and right screw
   pads. The back pads get a notch (x 59.66) and two slots (x 117.93, 199.57).
-- **Band** x 105.5 to 262.5, y 71.5 to 128.5, right of the PiTFT, under the encoders and over the Pi.
+- **Band** x 105.5 to 262.5, y 71.5 to 128.5, right of the display, under the encoders and over the Pi.
   There is a notch for the back case boss at x 121.5.
 - **USB-C tab** at the left wall, y 46.5 to 62.5.
 - **Left open:** the speaker and the display keep their own bosses, and the board stops short of them.
@@ -63,7 +68,10 @@ Outline, in case coordinates (x from the left outer face, y from the front outer
    (20 mm shafts sit 5 mm lower). There is no panel nut: the 2 mounting tabs and 5 pins hold the encoder.
 2. **Pi:** it now hangs about 19.5 mm under the board on the 2x20 socket plus one 2x20 stacking riser.
    Its USB / Ethernet end stays at the right wall, but about 6 mm higher than in v3. The I/O shield
-   cut-outs (`io_shield_pi23` / `pi4`) move up to match.
+   cut-outs (`io_shield_pi23` / `pi4`) move up to match. **Pi Zero 2 WH:** it plugs into the same
+   socket and uses the two holes on the header edge (H3/H4) plus H9/H10, 23 mm in. Its micro-USB and
+   mini-HDMI ports then face into the case, 23 mm from the back wall, so the I/O shield isn't used;
+   network is Wi-Fi. Its SD card is at the end nearer the encoders.
 3. **Mounting:** the Pi mounting holes take M2.5 male-female standoffs. The male end goes up through
    the board into 4 new M2.5 inserts in short bosses on the panel underside (1.95 mm tall). Four M2
    holes (H5 to H8, in the band) take matching M2 bosses. The key zone hangs from the switch plate
@@ -72,8 +80,8 @@ Outline, in case coordinates (x from the left outer face, y from the front outer
    wall cut-out at that height (12.5 x 7 mm for the plug overmold).
 5. **Floor:** the charger, buck, BMS and ADC bays go away. Only the battery holders, the power
    button body and the Pi remain under the board.
-6. **Back-wall jacks stay as they are.** The jacks wire to JST-PH headers J6 (headphone, 4 pins
-   including the tip switch) and J7 (line in). The speaker wires to J5.
+6. **Back-wall jacks:** the headphone jack wires to JST-PH J6 (tip, ring, sleeve; the jack's switch
+   contact is not used). The line-in jack has nothing to connect to on this board. The speaker wires to J5.
 
 ## Pin maps
 
@@ -83,28 +91,27 @@ Outline, in case coordinates (x from the left outer face, y from the front outer
 |---|---|---|---|
 | 2, 4 | 5V | +5V | board powers the Pi (back-powering: never also plug in the Pi's own power port) |
 | 1, 17 | 3V3 | +3V3_PI | pull-ups for the charger status lines |
-| 3, 5 | 2, 3 | I2C_SDA / SCL | PCM5122 (0x4D) and BQ25887 (0x6B) |
+| 3, 5 | 2, 3 | I2C_SDA / SCL | BQ25887 charger (0x6B), optional |
 | 7 | 4 | PWR_SW_SENSE | power button state, `gpio-shutdown` |
 | 29 | 5 | PWR_HOLD | holds the buck on until halt, `gpio-poweroff` |
-| 31 | 6 | HP_DET | headphones plugged in (high) |
 | 8 / 10 | 14 / 15 | UART | to RP2040 GP1 / from GP0 (same link as the Pico build) |
-| 12, 35, 38, 40 | 18, 19, 20, 21 | I2S | BCK, LRCK (both driven by the PCM5122), ADC data in, DAC data out |
+| 12, 35, 40 | 18, 19, 21 | I2S | BCK, LRCK, data out (the Pi is the clock master) |
 | 19, 21, 23, 24, 22, 13 | 10, 9, 11, 8, 25, 27 | LCD | MOSI, MISO, SCK, CS, DC, RST |
 | 32 | 12 | LCD_BL | backlight PWM (through Q1/Q2) |
-| 33 | 13 | AMP_EN | speaker amp enable |
+| 37 | 26 | AMP_EN | speaker on (high) / off (low), as on the hand-wired unit |
 | 36 | 16 | CHG_INT | charger interrupt |
 | 15, 16, 18 | 22, 23, 24 | RP_SWCLK / SWDIO / RUN | reflash or reset the RP2040 from the Pi |
-| 26, 11, 37 | 7, 17, 26 | spare | on J3 (unpopulated 1x5 header) |
+| 26, 11, 31, 33, 38 | 7, 17, 6, 13, 20 | spare | on J3 (unpopulated 1x7 header) |
 
-`/boot/config.txt` (or `/boot/firmware/config.txt`):
+`/boot/firmware/config.txt`:
 
 ```
 dtparam=i2c_arm=on
 enable_uart=1
-dtoverlay=hifiberry-dacplusadc      # PCM5122 master + PCM1808 (or hifiberry-dacplus for output only)
+dtoverlay=hifiberry-dac             # PCM5102A, Pi is I2S master
 dtoverlay=gpio-shutdown,gpio_pin=4,active_low=1
 dtoverlay=gpio-poweroff,gpiopin=5,active_low=1
-dtoverlay=fbtft,spi0-0,ili9341,dc_pin=25,reset_pin=27,rotate=270,speed=48000000   # generic module, /dev/fb1
+dtoverlay=fbtft,spi0-0,ili9341,dc_pin=25,reset_pin=27,rotate=270,speed=48000000   # generic module, /dev/fb1 (untested)
 ```
 
 ### Display (J2)
@@ -128,26 +135,23 @@ backlight circuit on this board, and the pinouts vary between sellers, so it was
 
 ### RP2040 (U7)
 
-Same as the Pico build, so the QMK keymap carries over. The one change is **encoder 4, which moves
-from GP22/26/27 to GP22/23/24**. That frees the ADC pins. A bare RP2040 has GP23/24, which the Pico
-uses internally.
+Wired exactly like the hand-wired Pico build, so the QMK `.uf2` that runs in the delivered unit (with
+the battery reading) runs on this board unchanged.
 
 | GPIO | Use |
 |---|---|
 | GP0 / GP1 | UART0 TX → Pi RXD, RX ← Pi TXD |
 | GP2-GP6 | ROW0-ROW4 |
-| GP7-GP12 | COL0-COL5 (ROW2COL, diodes on the column side, as in `hardware/wiring`) |
-| GP13-15, 16-18, 19-21, 22-24 | encoders 1-4: A, B, switch |
+| GP12-GP7 | COL0-COL5 (C0 on GP12, as in `keyboard.json`; ROW2COL, diode cathodes on the columns) |
+| GP13-15, 16-18, 19-21 | encoders 1-3: A, B, switch |
+| GP22, GP26, GP27 | encoder 4: A, B, switch (as on the Pico build) |
 | GP25 | status LED |
-| GP26 / ADC0 | battery voltage, VBAT x 33/133 (8.4 V reads 2.08 V) |
-| GP27-29 / ADC1-3 | J8 aux inputs (pots or an expression pedal, 0-3.3 V) |
-| USB | to the USB-C port: a normal QMK keyboard and UF2 bootloader when plugged into a computer while running (hold BOOTSEL, SW31) |
+| GP28 / ADC2 | battery voltage: switched pack → 120 k / 33 k (ratio 4.64, 8.4 V reads 1.81 V), as built by hand |
+| GP29 / ADC3, GP23, GP24 | J8 aux: one analog input (pot or pedal, 0-3.3 V) and two spare GPIO |
+| USB | to the USB-C port: a normal QMK keyboard, and the UF2 bootloader (hold BOOTSEL, SW31) |
 
 Flashing from the Pi, with no case opening (openocd 0.12+):
 `openocd -f interface/raspberrypi-native.cfg -c "adapter gpio swclk 22; adapter gpio swdio 23; adapter gpio srst 24" -f target/rp2040.cfg -c "program beepboop.elf verify reset exit"`
-
-QMK change: in `keyboard.json`, set encoder 4 `pin_a` to `GP22` and `pin_b` to `GP23`, with the
-switch on `GP24`.
 
 ## Power notes
 
@@ -158,71 +162,70 @@ switch on `GP24`.
   "done" before the 12 h safety timer. That's harmless.
 - **TS:** a fixed divider makes the charger see 25 °C. To get real temperature cut-off, swap the
   10 k (NTC stand-in) for a 103AT NTC taped to the cells.
-- **Protection:** HY2120-CB (4.28 V over / 2.9 V under) with 2 FS8205A in parallel on the negative
-  side. Board GND = pack P-.
+- **Protection:** HY2120-CB (4.28 V over / 2.9 V under) with 2 dual N-FETs (8205A) in parallel on the
+  negative side. Board GND = pack P-. A 3 A-hold / 5 A-trip PTC is in series with B+.
 - **Soft power:**
-  - The latching button feeds the buck enable through a diode and a 100 k resistor.
+  - The latching button feeds the buck enable through a diode and 47 k, with 100 k to GND (EN needs
+    1.6 V; this gives over 3 V even with a 6 V pack).
   - The Pi keeps the buck enabled through PWR_HOLD until it has halted, and reads the button on
     PWR_SW_SENSE.
   - With no Pi software set up, the button simply switches the power.
-- **Buck:** TPS565208, 5.02 V (56 k / 10 k), 5 A part. A Pi 4 under load plus the amp is about 3 A.
-- **3.3 V:** two AP2112K. One is digital (RP2040, flash, oscillators, DAC/ADC logic, display). The
-  other is analog, for the PCM5122 AVDD/CPVDD. The PCM1808 analog side runs on 5 V behind a ferrite.
+- **Buck:** TPS565208, 5.02 V (56 k / 10 k), 5 A part. A Zero 2 W plus the amp at full volume is
+  under 2 A; a Pi 4 under load plus the amp is about 3 A, which is near the JST-XH battery connector's
+  3 A rating at a low pack.
+- **3.3 V:** two AP2112K. One is digital (RP2040, flash, DAC logic, display). The other is analog,
+  for the PCM5102A AVDD/CPVDD and the headphone amp.
 
 ## Audio notes
 
-- **PCM5122:**
-  - It is the I2S clock master, like a HiFiBerry DAC+ Pro.
-  - It enables a 22.5792 MHz (44.1 kHz family) or 24.576 MHz (48 kHz family) tri-state oscillator
-    through its GPIO3 / GPIO6.
-  - Output is ground-centred line level through 470 Ω / 2.2 nF, the same as the JustBoom.
-  - The 3.5 mm "HP" jack is therefore a strong line out. It is loud enough on most headphones, but
-    it is not a dedicated headphone amp.
-- **PCM1808:** slave, I2S, 512 fs from the same oscillators. Input is 3 Vpp max. For 2 Vrms sources,
-  change the 1 k series resistors to 10 k and fit the 47 k shunts (DNP).
-- **MAX98357A:** mono (L+R)/2 at 9 dB. AMP_EN (GPIO13) turns it on through 470 k. The headphone jack's
-  tip switch pulls HP_DET high when a plug is in, and Q5 then holds SD_MODE low, so the speaker mutes
-  in hardware even if the software forgets.
+- **PCM5102A:** I2S slave of the Pi, clocked by its internal PLL from BCK (SCK tied low), I2S format,
+  normal filter, no de-emphasis. This is the classic HiFiBerry DAC arrangement, so the stock
+  `hifiberry-dac` overlay drives it. Output is 2.1 Vrms line level through 470 Ω / 2.2 nF.
+- **TPA6132A2 headphone amp:** the PCM5102A's line driver is specified for loads of 1 kΩ and up, so
+  it can't drive headphones directly. The TPA6132A2 is ground-referenced (no output caps), set to
+  -6 dB so a full-scale DAC signal stays inside its 3.3 V swing, and always on.
+- **MAX98357A:** mono (L+R)/2 at 9 dB on the same I2S lines. Pi pin 37 (GPIO26) turns it on through
+  470 k (with its internal 100 k this puts 0.58 V on SD_MODE). Low or floating at boot = off. OTTO's
+  MASTER-screen speaker toggle drives this pin, as on the hand-wired unit.
 
-## What to check before ordering
-
-These are design assumptions I could not verify from here. Each is cheap to check against the
-datasheet, and most are 0 Ω / strap changes if they turn out wrong.
-
-1. **BQ25887:** the inductor goes between PMID and SW, and the 44 µF sits on SNS. Check this against
-   the typical application in TI SLUSD89, figure 69. Also check the I2C address (0x6B in the register
-   map).
-2. **PCM5122 MODE1 / MODE2 straps for I2C control:** both are fitted to GND (10 k), with DNP
-   pull-up positions next to them. Also check pin 10 (VCOM/DEMP, 1 µF to GND).
-3. **FS8205A pinout:** D on 1/8, S1 on 2/3, G1 on 4, G2 on 5, S2 on 6/7. The KiCad footprint is
-   generic TSSOP-8.
-4. **Encoder mechanics:** EC11E bushing length against the stack (board 1.6 + gap 1.95 + panel 3.05).
-   Print a test strip first.
-5. **Stacking height:** measure the real socket + riser and set the standoff length to match. USB
-   tops on a Pi 2B/3/4 sit about 2.5 mm under the board.
-6. **LCSC numbers:** only a few are filled in. Run JLC's BOM matcher by value for the passives.
-   Search the ICs by MPN: BQ25887RGER, PCM5122PWR, PCM1808PWR, MAX98357AETE+T, TPS565208DDCR,
-   W25Q16JVSSIQ, HY2120-CB, FS8205A, and the 2 oscillators.
-
-## Routing status
+## Routing
 
 - **Layers:** 4. In1 is a solid GND plane, In2 is a +5V plane, and F.Cu / B.Cu carry GND pours.
 - **Parts:** all SMD parts are on the **bottom**, so JLC assembles one side. The switches, encoders,
   socket and headers are through-hole, to hand-solder.
-- **Done:** every GND / +5V SMD pad already has a short stub and a via to its plane (`gen/fanout.py`),
-  and IC exposed pads have via-in-pad.
-- **Left to do:** the ~370 signal connections in the ratsnest. DRC currently shows no errors other
-  than these unrouted nets, plus silkscreen warnings.
-- **Autorouter:** Freerouting 2.1 got to about 75 unrouted connections, but in headless mode it ignored
-  its pass and time limits and never wrote a session file. If you use it from the GUI, stop it by hand
-  after about 10 passes and import the `.ses`.
-- **Route these by hand first:**
-  - the buck loop (U4, C16-C18, L2, output caps)
-  - the charger loop (U2, L1, PMID and SNS caps)
-  - the DAC outputs to J6
-  - the USB pair (J9 → U1 → R27/R28 → U7)
-  - the battery path J10 → F1 → VBAT / Q3-Q4 at 1 mm+ widths
-- **Width suggestions:** 0.2 mm for logic. 0.4 mm+ for VBAT, USB_VBUS, PMID, SW and the speaker.
+- **How it was routed** (all scripted, see [Regenerating](#regenerating)):
+  1. `gen/fanout.py` gives every GND / +5V SMD pad a short stub and a via to its plane, puts vias in
+     IC exposed pads, joins QFN ground pins that have no room for a via to their exposed pad, and
+     bridges neighbouring same-net pins (the charger's paired VBAT / SW / PMID / SNS pins).
+  2. `gen/preroute.py` adds copper keep-outs along the board edge and the holes, then exports a
+     Specctra DSN. Freerouting ignores KiCad's copper-to-edge rule without them.
+  3. Freerouting 1.9.0 routes it (`routing/beepboop-main.ses`). The command line that works is
+     `xvfb-run java -jar freerouting-1.9.0.jar -de b.dsn -do b.ses -mp 14 -mt 1`. Freerouting 2.x
+     headless ignores its pass limit and never writes the session file.
+  4. `gen/finish.py` imports the session and widens battery / charger / buck tracks to 0.6-1 mm
+     wherever there is room. Then `gen/fixroute.py`, a small grid router, finishes whatever
+     Freerouting left open. `gen/critical.py` pre-routes the RP2040's flash, USB and crystal nets
+     before Freerouting runs.
+- **Still open (Dec 25):** 1 connection, ENC1_B from RP2040 pin 17 (bottom pin row) to encoder 1,
+  plus one 0.025 mm clearance error where the crystal's XOUT lead passes a +3V3 via. Each full
+  automatic round now ends with exactly one RP2040 pin boxed in (a different one each round), so the
+  last one is quickest to finish in KiCad's interactive router with shove mode.
+- **Clean-up steps after Freerouting** (`gen/build.sh`): `fixroute.py --rip` (grid A*, lifts the
+  nets in the way and re-routes them, tries several orders, 5 min budget per connection, last resort
+  a short hop on In1), `tidy.py` (removes the stubs and dead ends DRC reports as dangling, only where
+  that opens nothing), `widen.py`.
+- **Placement changes made for routing:** the RP2040 block moved out from between the keys to
+  the open area over the Pi, where the bottom-side parts are under 2 mm tall and the Pi sits
+  about 19.5 mm below. Its passives are 0402. It has a +3V3 island in the In2 (+5V) layer.
+  Its decoupling caps sit at the package corners or out on the island, never in front of a pin
+  row (every cap there boxed in a GPIO). The crystal lines leave straight down before turning, so
+  the encoder pins between them and the corner keep room for their vias.
+- **Track widths:** 0.15 mm signals (needed for the 0.4 mm-pitch RP2040), 0.4 mm +5V / USB VBUS /
+  speaker, and the battery path at 0.4 mm only where it enters the 0.5 mm-pitch charger pins, 0.6-1 mm
+  elsewhere (`gen/widen.py`, run last).
+- **Check by eye before ordering:** the buck loop (U4, input caps, L2, output caps) and the charger
+  loop (U2, L1, PMID / SNS caps) were placed tight, but an autorouter doesn't optimise loop area.
+  See REVIEW.md.
 
 ## Regenerating
 
@@ -231,11 +234,12 @@ the official KiCad 9 Docker image:
 
 ```sh
 cd hardware/pcb
-gen/build.sh build    # schematic + placed board + ERC/DRC into ./build (fan-out: gen/fanout.py, pours: gen/finish.py)
+gen/build.sh build                                      # schematic + placed, unrouted board + ERC/DRC into ./build
+SES=routing/beepboop-main.ses gen/build.sh build        # the same, routed from the saved session (see Routing)
 ```
 
 After you edit the KiCad files by hand in the GUI, treat those files as the source and stop
-regenerating them. The generator is just a fast way to produce rev 0.1.
+regenerating them. The generator is just a fast way to produce a revision.
 
 ## Credits
 
