@@ -2,10 +2,11 @@
 import pcbnew, sys, math
 b = pcbnew.LoadBoard(sys.argv[1])
 MM = pcbnew.FromMM
+FPS = sorted(b.GetFootprints(), key=lambda f: f.GetReference())   # KiCad's own order changes from run to run
 PLANES = {'GND', '+5V'}
 VIA_D, VIA_DR, TW = 0.6, 0.3, 0.3
 obst = []   # (x, y, r) circles approx for pads, mm
-for f in b.GetFootprints():
+for f in FPS:
     for p in f.Pads():
         bb = p.GetBoundingBox()
         obst.append((pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop()), pcbnew.ToMM(bb.GetRight()), pcbnew.ToMM(bb.GetBottom()), p))
@@ -13,11 +14,19 @@ edge = b.GetBoardEdgesBoundingBox()
 outline = pcbnew.SHAPE_POLY_SET()
 b.GetBoardPolygonOutlines(outline)
 vias = []
+# fine-pitch parts (QFN / WQFN): keep other parts' vias 1.2 mm off their pins, so every pin keeps an
+# escape path for the router
+FINE = set()
+for f in FPS:
+    ps = [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
+    if len(ps) >= 12 and min(pcbnew.ToMM(min(p.GetSize().x, p.GetSize().y)) for p in ps) <= 0.3:
+        FINE.add(f.GetReference())
 def free(x, y, r, own):
     for (x0, y0, x1, y1, p) in obst:
         if p is own: continue
         dx = max(x0 - x, 0, x - x1); dy = max(y0 - y, 0, y - y1)
-        if math.hypot(dx, dy) < r + 0.2: return False
+        keep = 1.2 if (p.GetParentFootprint().GetReference() in FINE and p.GetParentFootprint() is not own.GetParentFootprint()) else 0.2
+        if math.hypot(dx, dy) < r + keep: return False
     for (vx, vy) in vias:
         if math.hypot(vx - x, vy - y) < VIA_D + 0.25: return False
     if not outline.Contains(pcbnew.VECTOR2I(MM(x), MM(y))): return False
@@ -35,7 +44,7 @@ def seg_free(x0, y0, x1, y1, own, net):
             if math.hypot(dx, dy) < TW / 2 + 0.26: return False
     return True
 count = miss = 0
-for f in b.GetFootprints():
+for f in FPS:
     fc = f.GetPosition()
     for p in f.Pads():
         if p.GetNetname() not in PLANES or p.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
@@ -67,7 +76,39 @@ for f in b.GetFootprints():
                     vias.append((vx, vy)); done = True; break
             if done: break
         count += done; miss += (not done)
-        if not done: print('no fanout for', f.GetReference(), p.GetNumber())
+        if not done:
+            # a QFN ground pin with no room for a via: join it to the part's own ground exposed pad
+            ep = [q for q in f.Pads() if q.GetNetname() == p.GetNetname() and q is not p and
+                  pcbnew.ToMM(min(q.GetSize().x, q.GetSize().y)) > 1.5]
+            if ep:
+                e = ep[0]; bb = e.GetBoundingBox()
+                ex = min(max(p.GetPosition().x, bb.GetLeft() + MM(0.2)), bb.GetRight() - MM(0.2))
+                ey = min(max(p.GetPosition().y, bb.GetTop() + MM(0.2)), bb.GetBottom() - MM(0.2))
+                t = pcbnew.PCB_TRACK(b); t.SetStart(p.GetPosition()); t.SetEnd(pcbnew.VECTOR2I(ex, ey))
+                t.SetWidth(MM(min(pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)) * 0.9)); t.SetLayer(f.GetLayer()); t.SetNet(p.GetNet()); b.Add(t)
+                done = True; count += 1; miss -= 1
+                print('joined', f.GetReference(), p.GetNumber(), 'to its exposed pad')
+            else:
+                print('no fanout for', f.GetReference(), p.GetNumber())
 print('fanned out', count, 'missed', miss)
+
+# Bridge neighbouring same-net pins of a part (e.g. the charger's paired VBAT / SW / PMID pins): the
+# autorouter can't fit its track between them, so give it one connected pad group instead.
+bridges = 0
+for f in FPS:
+    pads = [p for p in f.Pads() if p.GetNetname() and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
+    for i, p in enumerate(pads):
+        for q in pads[i + 1:]:
+            if q.GetNetname() != p.GetNetname(): continue
+            if p.GetNumber() == q.GetNumber(): continue
+            d = pcbnew.ToMM((p.GetPosition() - q.GetPosition()).EuclideanNorm())
+            w = min(pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y), pcbnew.ToMM(q.GetSize().x), pcbnew.ToMM(q.GetSize().y))
+            if d > 0.81 or d < 0.3 or w > 0.7: continue
+            dx = abs(pcbnew.ToMM(p.GetPosition().x - q.GetPosition().x)); dy = abs(pcbnew.ToMM(p.GetPosition().y - q.GetPosition().y))
+            if min(dx, dy) > 0.01: continue   # same row only
+            t = pcbnew.PCB_TRACK(b); t.SetStart(p.GetPosition()); t.SetEnd(q.GetPosition())
+            t.SetWidth(MM(w * 0.9)); t.SetLayer(f.GetLayer())   # the part's own copper side
+            t.SetNet(p.GetNet()); b.Add(t); bridges += 1
+print('bridged', bridges, 'pin pairs')
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 pcbnew.SaveBoard(sys.argv[1], b)

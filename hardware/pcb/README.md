@@ -5,8 +5,8 @@ and the charger / protection / buck modules. Any 40-pin Raspberry Pi plugs into 
 like a HAT turned upside down: the target is the **Pi Zero 2 WH** (the Zero 2 W with the header
 already fitted), and the 2B / 3B / 3B+ / 4 also fit. The Pi 5 is out of scope.
 
-Status: **schematic re-checked against the datasheets (rev 0.2), all parts placed, signal routing
-not done, not yet fabricated.** For a design review, start with [REVIEW.md](REVIEW.md): it lists what
+Status: **schematic re-checked against the datasheets (rev 0.2), placed and routed, not yet
+fabricated.** For a design review, start with [REVIEW.md](REVIEW.md): it lists what
 was checked, what changed in rev 0.2 and the open questions.
 
 | File | What it is |
@@ -17,7 +17,8 @@ was checked, what changed in rev 0.2 and the open questions.
 | `beepboop.kicad_sym` | Symbols KiCad's library lacks: HY2120, FS8205A (and PCM1808, used only by the line-in variant). |
 | `gen/` | Python that generates the schematic and the board from one netlist file, `gen/design.py`. See [Regenerating](#regenerating). |
 | `renders/`, `reports/` | Renders, ERC and DRC reports. |
-| `bom.csv`, `fab/` | Bill of materials, and the JLC files (regenerate them after routing). |
+| `bom.csv`, `fab/` | Bill of materials, and the JLC files (Gerbers, drill, BOM, placement). |
+| `routing/` | The autorouter session the board was routed from. |
 
 ## What is on it
 
@@ -187,25 +188,29 @@ Flashing from the Pi, with no case opening (openocd 0.12+):
   470 k (with its internal 100 k this puts 0.58 V on SD_MODE). Low or floating at boot = off. OTTO's
   MASTER-screen speaker toggle drives this pin, as on the hand-wired unit.
 
-## Routing status
+## Routing
 
 - **Layers:** 4. In1 is a solid GND plane, In2 is a +5V plane, and F.Cu / B.Cu carry GND pours.
 - **Parts:** all SMD parts are on the **bottom**, so JLC assembles one side. The switches, encoders,
   socket and headers are through-hole, to hand-solder.
-- **Done:** every GND / +5V SMD pad already has a short stub and a via to its plane (`gen/fanout.py`),
-  and IC exposed pads have via-in-pad.
-- **Left to do:** the ~370 signal connections in the ratsnest. DRC currently shows no errors other
-  than these unrouted nets, plus silkscreen warnings.
-- **Autorouter:** Freerouting 2.1 got to about 75 unrouted connections, but in headless mode it ignored
-  its pass and time limits and never wrote a session file. If you use it from the GUI, stop it by hand
-  after about 10 passes and import the `.ses`.
-- **Route these by hand first:**
-  - the buck loop (U4, C16-C18, L2, output caps)
-  - the charger loop (U2, L1, PMID and SNS caps)
-  - the DAC outputs to J6
-  - the USB pair (J9 → U1 → R27/R28 → U7)
-  - the battery path J10 → F1 → VBAT / Q3-Q4 at 1 mm+ widths
-- **Width suggestions:** 0.2 mm for logic. 0.4 mm+ for VBAT, USB_VBUS, PMID, SW and the speaker.
+- **How it was routed** (all scripted, see [Regenerating](#regenerating)):
+  1. `gen/fanout.py` gives every GND / +5V SMD pad a short stub and a via to its plane, puts vias in
+     IC exposed pads, joins QFN ground pins that have no room for a via to their exposed pad, and
+     bridges neighbouring same-net pins (the charger's paired VBAT / SW / PMID / SNS pins).
+  2. `gen/preroute.py` adds copper keep-outs along the board edge and the holes, then exports a
+     Specctra DSN. Freerouting ignores KiCad's copper-to-edge rule without them.
+  3. Freerouting 1.9.0 routes it (`routing/beepboop-main.ses`). The command line that works is
+     `xvfb-run java -jar freerouting-1.9.0.jar -de b.dsn -do b.ses -mp 14 -mt 1`. Freerouting 2.x
+     headless ignores its pass limit and never writes the session file.
+  4. `gen/finish.py` imports the session and widens battery / charger / buck tracks to 0.6-1 mm
+     wherever there is room. Then `gen/fixroute.py`, a small grid router, finishes whatever
+     Freerouting left open (about a dozen connections, mostly at the RP2040 and the USB-C pins).
+- **Track widths:** 0.15 mm signals (needed for the 0.4 mm-pitch RP2040), 0.4 mm +5V / USB VBUS /
+  speaker, and the battery path at 0.4 mm only where it enters the 0.5 mm-pitch charger pins, 0.6-1 mm
+  elsewhere.
+- **Check by eye before ordering:** the buck loop (U4, input caps, L2, output caps) and the charger
+  loop (U2, L1, PMID / SNS caps) were placed tight, but an autorouter doesn't optimise loop area.
+  See REVIEW.md.
 
 ## Regenerating
 
@@ -214,11 +219,12 @@ the official KiCad 9 Docker image:
 
 ```sh
 cd hardware/pcb
-gen/build.sh build    # schematic + placed board + ERC/DRC into ./build (fan-out: gen/fanout.py, pours: gen/finish.py)
+gen/build.sh build                                      # schematic + placed, unrouted board + ERC/DRC into ./build
+SES=routing/beepboop-main.ses gen/build.sh build        # the same, routed from the saved session (see Routing)
 ```
 
 After you edit the KiCad files by hand in the GUI, treat those files as the source and stop
-regenerating them. The generator is just a fast way to produce rev 0.1.
+regenerating them. The generator is just a fast way to produce a revision.
 
 ## Credits
 

@@ -90,8 +90,10 @@ In rough order of how much they worry me:
 4. **Buck output capacitance.** TI recommends 20-68 µF on the output. The board has 3x 22 µF 1206
    (about 35-40 µF after DC-bias derating), plus whatever the Pi has on its 5 V rail. Is the total
    still inside the range? This matters most with a Pi 3/4.
-5. **TPA6132A2 exposed pad.** It's left unconnected. I couldn't confirm from the datasheet text
-   whether it must go to a specific net (some DirectPath parts want it on the negative rail).
+5. **TPA6132A2 grounds.** The exposed pad goes to GND (the datasheet allows GND or floating, never a
+   supply), and SGND (pin 15) is tied to the same GND net as PGND. The datasheet wants SGND to be the
+   headphone jack's ground. Is one solid GND plane good enough here, or should SGND get its own trace
+   to J6 pin 3?
 6. **Soft power.** A latching button feeds the buck EN through a diode. The Pi holds EN high through a
    second diode (PWR_HOLD, GPIO5 with `gpio-poweroff`) until it has halted. GPIO5 defaults to pull-up
    at boot, but that pull-up is about 50 k against the 100 k EN pull-down, so EN only gets about 1.1 V
@@ -111,8 +113,7 @@ In rough order of how much they worry me:
 ## Things not yet done
 
 - Signal routing. Placement and the GND / +5 V plane fan-out are done; the signals are not routed.
-- JLC stock check for this BOM. The PCM5102A had good stock in December. The TPA6132A2 has no LCSC
-  number yet.
+- JLC stock check for this BOM. The PCM5102A had good stock in December. The TPA6132A2 is LCSC C69901.
 - Nothing has been simulated. No board has been built.
 
 ## Datasheets used

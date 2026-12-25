@@ -33,7 +33,7 @@ ds.m_HoleClearance = MM(0.25)
 ds.m_CopperEdgeClearance = MM(0.3)
 ns = ds.m_NetSettings
 dnc = ns.GetDefaultNetclass()
-dnc.SetTrackWidth(MM(0.2)); dnc.SetClearance(MM(0.15)); dnc.SetViaDiameter(MM(0.6)); dnc.SetViaDrill(MM(0.3))
+dnc.SetTrackWidth(MM(0.15)); dnc.SetClearance(MM(0.15));   # 0.15/0.15 lets tracks escape the 0.4 mm-pitch RP2040 dnc.SetViaDiameter(MM(0.6)); dnc.SetViaDrill(MM(0.3))
 
 # ------------------------------------------------------------------ outline (case coords)
 TAB = (3.6, 46.5, 15.0, 62.5)            # USB-C tab on the left wall
@@ -91,9 +91,16 @@ def net(n):
 for n in sorted(design.nets):
     net(n)
 
-POWER = ['+5V', 'VBAT', 'BATT_P', 'BATT_N', 'BUCK_SW', 'CHG_SW', 'CHG_PMID', 'CHG_SNS', 'USB_VBUS', 'PROT_D', 'SPK_P', 'SPK_N', '+5VA']
-pw = pcbnew.NETCLASS('Power'); pw.SetTrackWidth(MM(0.4)); pw.SetClearance(MM(0.2)); pw.SetViaDiameter(MM(0.8)); pw.SetViaDrill(MM(0.4))
+# battery / charger / buck input paths are routed at 0.4 mm (so the router can reach the 0.5 mm-pitch
+# charger pins) and widened to up to 1 mm afterwards wherever there is room (gen/finish.py).
+HIGH = ['VBAT', 'BATT_P', 'BATT_N', 'PROT_D', 'BUCK_SW', 'CHG_SW', 'CHG_PMID', 'CHG_SNS']
+POWER = ['+5V', 'USB_VBUS', 'SPK_P', 'SPK_N', '+5VA']
+hc = pcbnew.NETCLASS('HighCurrent'); hc.SetTrackWidth(MM(0.4)); hc.SetClearance(MM(0.15)); hc.SetViaDiameter(MM(0.8)); hc.SetViaDrill(MM(0.4))
+pw = pcbnew.NETCLASS('Power'); pw.SetTrackWidth(MM(0.4)); pw.SetClearance(MM(0.15)); pw.SetViaDiameter(MM(0.8)); pw.SetViaDrill(MM(0.4))
+ns.SetNetclass('HighCurrent', hc)
 ns.SetNetclass('Power', pw)
+for n in HIGH:
+    ns.SetNetclassPatternAssignment(n, 'HighCurrent')
 for n in POWER:
     ns.SetNetclassPatternAssignment(n, 'Power')
 

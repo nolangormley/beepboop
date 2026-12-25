@@ -21,6 +21,8 @@ def ref(prefix):
 FP_R = 'Resistor_SMD:R_0603_1608Metric'
 FP_C = 'Capacitor_SMD:C_0603_1608Metric'
 FP_C08 = 'Capacitor_SMD:C_0805_2012Metric'
+FP_C04 = 'Capacitor_SMD:C_0402_1005Metric'
+FP_R04 = 'Resistor_SMD:R_0402_1005Metric'
 FP_C12 = 'Capacitor_SMD:C_1206_3216Metric'
 FP_R12 = 'Resistor_SMD:R_1206_3216Metric'
 
@@ -123,11 +125,11 @@ part('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'Connector_USB:USB_C_Receptac
       'A8': None, 'B8': None},
      'power', pos=(7.2, 54.5), rot=90, side='B', r='J9', mpn='HRO TYPE-C-31-M-12', lcsc='C165948',
      note='left wall; receptacle on the underside, mouth flush with the board edge')
-R('5.1k', 'USB_CC1', 'GND', 'power', pos=(13.5, 51.0))
-R('5.1k', 'USB_CC2', 'GND', 'power', pos=(13.5, 58.0))
+R('5.1k', 'USB_CC1', 'GND', 'power', pos=(12.5, 49.5))
+R('5.1k', 'USB_CC2', 'GND', 'power', pos=(12.5, 59.5))
 part('U', 'Power_Protection:USBLC6-2SC6', 'Package_TO_SOT_SMD:SOT-23-6', 'USBLC6-2SC6',
      {'1': 'USB_DP', '6': 'USB_DP', '3': 'USB_DN', '4': 'USB_DN', '2': 'GND', '5': 'USB_VBUS'},
-     'power', pos=(14.0, 63.0), r='U1', lcsc='C7519')
+     'power', pos=(14.0, 54.5), rot=90, r='U1', lcsc='C7519')   # right behind the receptacle, in line with D+/D-
 
 # --- 2S charger: BQ25887 (USB 5 V boost to 8.4 V, integrated cell balancing, I2C 0x6B) ---
 chg = part('U', 'Battery_Management:BQ25887RGE', 'Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm',
@@ -240,6 +242,8 @@ R('2.2k', '+5V', 'PWR5_LED_A', 'power', pos=(BX + 9.0, BY - 5.5))
 # =====================================================================
 # Sheet: mcu (RP2040 keyboard controller, runs the existing QMK firmware)
 # =====================================================================
+# passives around the 0.4 mm-pitch RP2040 are 0402, as in Raspberry Pi's reference layout, so its
+# pins have room to escape
 MX, MY = 196.85, 41.0   # free spot where the piano has no black key between B and C'
 rp = {'1': '+3V3', '10': '+3V3', '22': '+3V3', '33': '+3V3', '42': '+3V3', '49': '+3V3',
       '2': 'UART_PI_RX', '3': 'UART_PI_TX',          # GP0 = TX -> Pi RXD (pin 10); GP1 = RX <- Pi TXD (pin 8)
@@ -264,20 +268,20 @@ part('U', 'MCU_RaspberryPi:RP2040', 'Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3
      pos=(MX, MY), rot=0, r='U7', lcsc='C2040')
 part('U', 'Memory_Flash:W25Q16JVSS', 'Package_SO:SOIC-8_5.3x5.3mm_P1.27mm', 'W25Q16JVSSIQ',
      {'1': 'QSPI_SS', '2': 'QSPI_SD1', '3': 'QSPI_SD2', '4': 'GND', '5': 'QSPI_SD0', '6': 'QSPI_SCLK', '7': 'QSPI_SD3', '8': '+3V3'},
-     'mcu', pos=(MX - 9.0, MY), rot=90, r='U8', mpn='W25Q16JVSSIQ', lcsc='C131025')
-C('100n', '+3V3', 'GND', 'mcu', pos=(MX - 9.0, MY + 5.0))
+     'mcu', pos=(MX + 4.5, MY + 11.5), rot=90, r='U8', mpn='W25Q16JVSSIQ', lcsc='C131025')   # next to QSPI pins 51-56 (which face +x once U7 is on the underside)
+C('100n', '+3V3', 'GND', 'mcu', pos=(MX + 9.5, MY + 11.5), fp=FP_C04)
 part('Y', 'Device:Crystal_GND24', 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm', '12MHz',
      {'1': 'RP_XIN', '3': 'RP_XTAL', '2': 'GND', '4': 'GND'}, 'mcu', pos=(MX + 7.5, MY - 5.0), r='Y1', mpn='ABM8-272-T3 (or eq.)')
-R('1k', 'RP_XOUT', 'RP_XTAL', 'mcu', pos=(MX + 4.5, MY - 7.5))
-C('15p', 'RP_XIN', 'GND', 'mcu', pos=(MX + 10.5, MY - 7.5))
-C('15p', 'RP_XTAL', 'GND', 'mcu', pos=(MX + 10.5, MY - 2.5))
-for i, (dx, dy) in enumerate([(-5.0, -5.5), (-2.0, -5.5), (5.5, 2.0), (5.5, 4.5), (2.0, 5.5), (-2.0, 5.5)]):
-    C('100n', '+3V3', 'GND', 'mcu', pos=(MX + dx, MY + dy))
-C('1u', '+3V3', 'GND', 'mcu', pos=(MX - 5.0, MY + 5.5))        # VREG_VIN
-C('1u', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY - 2.0))        # VREG_VOUT
-C('100n', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY + 7.0))
-R('10k', 'RP_RUN', '+3V3', 'mcu', pos=(MX - 5.0, MY + 8.0))
-C('100n', 'RP_RUN', 'GND', 'mcu', pos=(MX - 2.0, MY + 8.0))
+R('1k', 'RP_XOUT', 'RP_XTAL', 'mcu', pos=(MX + 4.5, MY - 7.5), fp=FP_R04)
+C('15p', 'RP_XIN', 'GND', 'mcu', pos=(MX + 10.5, MY - 7.5), fp=FP_C04)
+C('15p', 'RP_XTAL', 'GND', 'mcu', pos=(MX + 10.5, MY - 2.5), fp=FP_C04)
+for i, (dx, dy) in enumerate([(-5.0, -5.5), (-2.0, -5.5), (5.5, 2.0), (5.5, 4.5), (-0.5, 5.5), (-3.0, 5.5)]):
+    C('100n', '+3V3', 'GND', 'mcu', pos=(MX + dx, MY + dy), fp=FP_C04)
+C('1u', '+3V3', 'GND', 'mcu', pos=(MX - 5.5, MY + 5.5), fp=FP_C04)        # VREG_VIN
+C('1u', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY - 2.0), fp=FP_C04)        # VREG_VOUT
+C('100n', '+1V1', 'GND', 'mcu', pos=(MX + 5.5, MY + 7.0), fp=FP_C04)
+R('10k', 'RP_RUN', '+3V3', 'mcu', pos=(MX - 5.0, MY + 8.0), fp=FP_R04)
+C('100n', 'RP_RUN', 'GND', 'mcu', pos=(MX - 2.0, MY + 8.0), fp=FP_C04)
 R('10k', 'QSPI_SS', '+3V3', 'mcu', pos=(MX - 12.5, MY - 4.0), dnp=True)
 R('1k', 'QSPI_SS', 'BOOTSEL', 'mcu', pos=(MX - 12.5, MY + 4.0))
 part('SW', 'Switch:SW_Push', 'Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2', 'BOOTSEL', {'1': 'BOOTSEL', '2': 'GND'},
@@ -285,7 +289,7 @@ part('SW', 'Switch:SW_Push', 'Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2', 'BOOTS
 R('27', 'RP_USB_DP', 'USB_DP', 'mcu', pos=(MX - 5.0, MY - 8.5))
 R('27', 'RP_USB_DN', 'USB_DN', 'mcu', pos=(MX - 2.0, MY - 8.5))
 part('D', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', 'RP (red)', {'1': 'GND', '2': 'RP_LED_A'}, 'mcu', pos=(MX + 8.0, MY + 8.0), lcsc='C2286')
-R('1k', 'RP_LED', 'RP_LED_A', 'mcu', pos=(MX + 8.0, MY + 5.5))
+R('1k', 'RP_LED', 'RP_LED_A', 'mcu', pos=(MX + 8.0, MY + 5.5), fp=FP_R04)
 
 # =====================================================================
 # Sheet: keys (30 MX switches + diodes, 4 EC11 encoders)
@@ -397,9 +401,9 @@ HX, HY = 116.0, 90.0
 part('U', 'Amplifier_Audio:TPA6132A2RTE', 'Package_DFN_QFN:WQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm',
      'TPA6132A2', {'1': 'HPA_INLN', '2': 'HPA_INLP', '3': 'HPA_INRP', '4': 'HPA_INRN', '5': 'HP_R', '6': 'GND', '7': 'GND',
                    '8': 'HPA_VSS', '9': 'HPA_CPN', '10': 'GND', '11': 'HPA_CPP', '12': 'HPA_VDD', '13': '+3V3A',
-                   '14': '+3V3A', '15': 'GND', '16': 'HP_L', '17': None},
-     'audio', pos=(HX, HY), r='U10' if AUDIO == '5102' else 'U12', mpn='TPA6132A2RTER',
-     note='EP left unconnected (verify); SGND (15) is the jack ground reference, tied to GND')
+                   '14': '+3V3A', '15': 'GND', '16': 'HP_L', '17': 'GND'},
+     'audio', pos=(HX, HY), r='U10' if AUDIO == '5102' else 'U12', mpn='TPA6132A2RTER', lcsc='C69901',
+     note='EP to GND (datasheet: GND or floating, never a supply); SGND (15) is the jack ground reference, tied to GND')
 C('1u', 'DAC_FL', 'HPA_INLP', 'audio', pos=(HX - 4.0, HY - 3.0))
 C('1u', 'GND', 'HPA_INLN', 'audio', pos=(HX - 4.0, HY - 0.5))
 C('1u', 'DAC_FR', 'HPA_INRP', 'audio', pos=(HX - 4.0, HY + 2.0))
